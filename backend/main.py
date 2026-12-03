@@ -211,8 +211,25 @@ class Profile(BaseModel):
     idle_seconds: int = Field(default=3600,ge=0,le=86400)
     pool: str | None = Field(default=None,max_length=64,pattern=r"^[a-zA-Z0-9_.-]+$")
 
+def normalize_nas_endpoint(value:str)->str:
+    """NAS endpoint: a host IP or a CIDR network (e.g. 10.216.0.0/24 for a management subnet).
+
+    The canonical text is stored in nas.nasname and is part of the secret's sealing context, so a
+    /32 (or /128) is stored as the bare host and host bits must be zero."""
+    import ipaddress
+    raw=(value or "").strip()
+    try:
+        network=ipaddress.ip_network(raw,strict=True)
+    except ValueError:
+        raise HTTPException(422,"Use a host IP or a CIDR network without host bits (e.g. 10.216.0.0/24)")
+    if network.prefixlen==0 or network.is_loopback or network.is_unspecified or network.is_multicast or network.is_link_local:
+        raise HTTPException(422,"Invalid NAS address")
+    if network.num_addresses==1:
+        return str(network.network_address)
+    return str(network)
+
 class NAS(BaseModel):
-    address: IPvAnyAddress
+    address: str = Field(min_length=3,max_length=64)
     name: str = Field(min_length=1,max_length=64,pattern=r"^[a-zA-Z0-9_.-]+$")
     vendor: Literal["mikrotik","cisco","other"] = "other"
     secret: SecretStr = Field(min_length=32,max_length=128)
@@ -305,9 +322,7 @@ def list_nas():
 
 @app.post("/api/v1/nas", status_code=201, dependencies=[Depends(auth)])
 def create_nas(body: NAS):
-    address=str(body.address)
-    if body.address.is_loopback or body.address.is_unspecified or body.address.is_multicast or body.address.is_link_local:
-        raise HTTPException(422,"Invalid NAS address")
+    address=normalize_nas_endpoint(body.address)
     secret=body.secret.get_secret_value()
     if not secret.isascii() or not secret.isalnum():
         raise HTTPException(422,"Use an alphanumeric random shared secret")
@@ -365,8 +380,8 @@ def session_action(session_id: int, rate: str | None = None, vpn_only: bool = Fa
     action = "coa" if rate else "disconnect"
     try:
         with db() as conn:
-            row = conn.execute("""SELECT a.username,a.acctsessionid,host(a.nasipaddress) AS address,n.secret,n.type
-              FROM radacct a JOIN nas n ON n.nasname=host(a.nasipaddress)
+            row = conn.execute("""SELECT a.username,a.acctsessionid,host(a.nasipaddress) AS address,n.nasname,n.secret,n.type
+              FROM radacct a JOIN nas n ON n.id=zradius_nas_id(host(a.nasipaddress))
               WHERE a.radacctid=%s AND a.acctstoptime IS NULL
                 AND (%s::bigint IS NULL OR EXISTS(SELECT 1 FROM zradius_identities i WHERE i.id=%s AND a.username=i.username AND a.acctstarttime>=i.created_at AND (
     (a.zradius_service='l2tp' AND EXISTS(SELECT 1 FROM zradius_l2tp_users v WHERE v.identity_id=i.id AND v.nas_id=n.id))
@@ -391,7 +406,7 @@ def session_action(session_id: int, rate: str | None = None, vpn_only: bool = Fa
     except UniqueViolation:
         raise HTTPException(409,"Session already has a pending request")
     try:
-        status=send(row["address"],unseal(row["secret"],"nas:"+row["address"]),row["username"],row["acctsessionid"],rate)
+        status=send(row["address"],unseal(row["secret"],"nas:"+row["nasname"]),row["username"],row["acctsessionid"],rate)
     except (ValueError,TypeError,InvalidTag):
         status="unknown"
     with db() as conn:
@@ -2056,7 +2071,7 @@ def vpn_sessions(active:bool=True,username:str|None=None,nas:IPvAnyAddress|None=
                  WHEN a.acctupdatetime IS NULL THEN 'unknown'
                  WHEN a.acctupdatetime<now()-make_interval(secs=>GREATEST(900,COALESCE(p.interim_seconds,300)*3)) THEN 'stale'
                  ELSE 'reported_open' END AS state
-            FROM radacct a LEFT JOIN nas n ON n.nasname=host(a.nasipaddress)
+            FROM radacct a LEFT JOIN nas n ON n.id=zradius_nas_id(host(a.nasipaddress))
             LEFT JOIN zradius_l2tp_users u ON u.username=a.username AND u.nas_id=n.id
             LEFT JOIN zradius_l2tp_effective_profiles p ON p.user_id=u.id
             WHERE {where} ORDER BY a.radacctid DESC LIMIT %s""",(*params,limit)).fetchall()
@@ -2220,9 +2235,24 @@ class RouterosPppConfig(BaseModel):
     nas_id:int=Field(gt=0)
     radius_ip:IPvAnyAddress
     api_egress_ip:IPvAnyAddress|None=None
+    nas_source_ip:IPvAnyAddress|None=None
     interim_seconds:int=Field(default=300,ge=60,le=86400)
     disconnect:bool=False
     user_id:int|None=Field(default=None,gt=0)
+
+def routeros_source_ip(nasname,source_ip):
+    """Router src-address: the NAS host itself, or an explicit address inside a CIDR NAS."""
+    import ipaddress
+    network=ipaddress.ip_network(nasname,strict=False)
+    if network.num_addresses==1:
+        if source_ip is not None and source_ip!=network.network_address:
+            raise HTTPException(422,"nas_source_ip must equal the NAS host address")
+        return str(network.network_address)
+    if source_ip is None:
+        raise HTTPException(422,"NAS is a network: specify nas_source_ip inside "+str(network))
+    if source_ip not in network:
+        raise HTTPException(422,"nas_source_ip is outside the NAS network "+str(network))
+    return str(source_ip)
 
 @app.post("/api/v1/ppp/routeros-config",dependencies=[Depends(auth)])
 def routeros_ppp_config(body:RouterosPppConfig,response:Response):
@@ -2233,7 +2263,7 @@ def routeros_ppp_config(body:RouterosPppConfig,response:Response):
         if not nas:
             raise HTTPException(409,"Registered MikroTik NAS with L2TP service required")
         try:
-            sections=generate_routeros_ppp(str(body.radius_ip),nas["nasname"],str(body.api_egress_ip) if body.api_egress_ip else None,body.interim_seconds,body.disconnect)
+            sections=generate_routeros_ppp(str(body.radius_ip),routeros_source_ip(nas["nasname"],body.nas_source_ip),str(body.api_egress_ip) if body.api_egress_ip else None,body.interim_seconds,body.disconnect)
         except ValueError:
             raise HTTPException(422,"Valid IPv4 endpoints and API egress IP required")
         user=None
@@ -2277,7 +2307,7 @@ def vpn_monitoring():
               WHEN a.acctupdatetime IS NULL THEN 'unknown'
               WHEN a.acctupdatetime<now()-make_interval(secs=>GREATEST(900,COALESCE(p.interim_seconds,300)*3)) THEN 'stale'
               ELSE 'reported_open' END AS state
-            FROM radacct a LEFT JOIN nas n ON n.nasname=host(a.nasipaddress)
+            FROM radacct a LEFT JOIN nas n ON n.id=zradius_nas_id(host(a.nasipaddress))
             LEFT JOIN zradius_l2tp_users u ON u.username=a.username AND u.nas_id=n.id
             LEFT JOIN zradius_l2tp_effective_profiles p ON p.user_id=u.id
             WHERE a.zradius_service='l2tp'
@@ -2296,7 +2326,7 @@ def vpn_monitoring():
             count(*) AS open_records,
             count(*) FILTER(WHERE a.acctupdatetime IS NULL OR a.acctupdatetime<now()-make_interval(secs=>GREATEST(900,COALESCE(p.interim_seconds,300)*3))) AS needs_review,
             COALESCE(sum(a.acctinputoctets),0)::text AS rx_bytes,COALESCE(sum(a.acctoutputoctets),0)::text AS tx_bytes
-            FROM radacct a LEFT JOIN nas n ON n.nasname=host(a.nasipaddress)
+            FROM radacct a LEFT JOIN nas n ON n.id=zradius_nas_id(host(a.nasipaddress))
             LEFT JOIN zradius_l2tp_users u ON u.username=a.username AND u.nas_id=n.id
             LEFT JOIN zradius_l2tp_effective_profiles p ON p.user_id=u.id
             WHERE a.zradius_service='l2tp' AND a.acctstoptime IS NULL
@@ -4964,7 +4994,7 @@ def identity_sessions(identity_id:int,limit:int=100,principal=Depends(auth)):
                  ELSE 'reported_open' END AS state,
             n.type='mikrotik' AND EXISTS(SELECT 1 FROM zradius_nas_services ns WHERE ns.nas_id=n.id AND ns.service_code=a.zradius_service) AS disconnectable,
             (SELECT c.status FROM zradius_coa_requests c WHERE c.radacctid=a.radacctid AND c.action='disconnect' ORDER BY c.id DESC LIMIT 1) AS disconnect_status
-            FROM radacct a JOIN nas n ON n.nasname=host(a.nasipaddress)
+            FROM radacct a JOIN nas n ON n.id=zradius_nas_id(host(a.nasipaddress))
             JOIN zradius_identities i ON i.id=%s AND a.username=i.username AND a.acctstarttime>=i.created_at AND (
     (a.zradius_service='l2tp' AND EXISTS(SELECT 1 FROM zradius_l2tp_users v WHERE v.identity_id=i.id AND v.nas_id=n.id))
     OR (a.zradius_service='pppoe' AND EXISTS(SELECT 1 FROM zradius_identity_pppoe p WHERE p.identity_id=i.id AND p.nas_id=n.id))

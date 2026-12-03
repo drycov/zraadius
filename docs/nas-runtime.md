@@ -21,6 +21,19 @@ RADIUS_BIND_IP=<trusted host address>
 
 There is no hot reload. Message-Authenticator is required on Access-Request.
 
+## NAS address: host or subnet
+
+A NAS is registered by a host IP (`10.216.0.5`) or a CIDR network (`10.216.0.0/24`), so one entry
+with one shared secret can cover a whole management subnet of routers.
+
+- Canonical form is stored: host bits must be zero (`10.216.0.5/24` is rejected), `/32` and `/128` are stored as the bare host. `/0`, loopback, unspecified, multicast and link-local are rejected.
+- The address is part of the secret's sealing context (`nas:<address>`); it cannot be edited — delete and re-register to change it.
+- **Most specific match wins**, as in FreeRADIUS client selection: a request from `10.216.0.5` uses the `/32` entry if one exists, otherwise the narrowest matching network. All site SQL, accounting joins and CoA resolve the NAS with `zradius_nas_id(source)` (migration `0045_nas_cidr`), so grants, services and secrets of a narrower entry are never mixed with a wider one.
+- Grants and services are per NAS entry: every router in a subnet entry shares them. Register a router separately (host or narrower subnet) when it needs different grants or its own secret.
+- CoA/Disconnect is sent to the session's `NAS-IP-Address`, signed with the secret of the matching entry.
+- RouterOS PPP generator: for a subnet NAS, pass `nas_source_ip` (the router's own address inside that subnet).
+- NAS groups: a subnet NAS is a member of a group network only when the whole subnet lies inside it.
+
 ## CoA / Disconnect (RFC 5176)
 
 ```env

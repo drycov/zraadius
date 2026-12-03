@@ -5,7 +5,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends freeradius-util
 RUN pip install --no-cache-dir -r requirements.txt && useradd -u 10001 -m app
 COPY . .
 RUN python inject_policy_routes.py
-RUN python inject_nas_cidr.py
 USER app
 EXPOSE 8080
 CMD ["uvicorn","main:app","--host","0.0.0.0","--port","8080"]

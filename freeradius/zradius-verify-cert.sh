@@ -15,7 +15,7 @@ result=$(psql -X -h postgres -U zradius_runtime -d radius -v ON_ERROR_STOP=1 -At
 SELECT count(*) FROM zradius_pki_certificates c
 JOIN zradius_pki_grants g ON g.fingerprint=c.fingerprint
 JOIN nas n ON n.id=g.nas_id
-WHERE c.fingerprint=:'fp' AND n.nasname=:'source'
+WHERE c.fingerprint=:'fp' AND n.id=zradius_nas_id(:'source')
 AND c.purpose='client' AND c.revoked_at IS NULL
 AND c.not_before<=now() AND c.not_after>now()
 AND EXISTS (SELECT 1 FROM zradius_nas_services s WHERE s.nas_id=n.id AND s.service_code IN ('dot1x','wpa-enterprise'));
