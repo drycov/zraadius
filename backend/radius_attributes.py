@@ -26,22 +26,24 @@ def catalog():
 
 def validate(name,attribute_list,operator,value):
     row=CATALOG.get(name)
-    if not row:
-        raise ValueError("Unknown attribute")
-    if attribute_list not in row["lists"]:
-        raise ValueError("Attribute list not allowed")
-    if operator not in OPERATORS[attribute_list]:
-        raise ValueError("Operator not allowed")
+    if row is None:
+        raise ValueError("Attribute is not in the supported planning catalog")
+    if attribute_list not in row["lists"] or operator not in OPERATORS[attribute_list]:
+        raise ValueError("Unsupported attribute list or operator")
+    if not isinstance(value,str) or not 1<=len(value)<=253 or any(ord(c)<32 or 127<=ord(c)<=159 for c in value):
+        raise ValueError("Invalid attribute value")
     if row["type"]=="integer":
         if not re.fullmatch(r"[0-9]{1,10}",value):
-            raise ValueError("Integer required")
+            raise ValueError("Expected decimal integer")
         number=int(value)
-        if row["min"] is not None and number<row["min"]:
-            raise ValueError("Below minimum")
-        if row["max"] is not None and number>row["max"]:
-            raise ValueError("Above maximum")
+        if not row["min"]<=number<=row["max"]:
+            raise ValueError("Integer outside supported range")
+        value=str(number)
     elif row["type"]=="ipv4":
-        IPv4Address(value)
+        try:
+            value=str(IPv4Address(value))
+        except ValueError:
+            raise ValueError("Expected IPv4 address") from None
     elif row["pattern"] and not re.fullmatch(row["pattern"],value):
-        raise ValueError("Value does not match pattern")
+        raise ValueError("Value does not match supported format")
     return {"name":name,"list":attribute_list,"operator":operator,"value":value,"vendor":row["vendor"],"runtime_enforced":False}
