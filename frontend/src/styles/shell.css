@@ -174,7 +174,8 @@
   .zr-form-inline > .zr-field { flex: none; width: 100%; }
 }
 @media (max-width: 520px) {
-  .zr-crumbs > :not(b) { display: none; }
-  .zr-topbar__group .zr-seg:first-child { display: none; }
+  .zr-crumbs { visibility: hidden; }
+  .zr-user > .zr-tag { display: none; }
+  .zr-topbar { padding: 0 8px; gap: 4px; }
   .zr-input { font-size: 16px; }
 }
