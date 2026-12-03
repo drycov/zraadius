@@ -1,10 +1,18 @@
 import unittest
 import hashlib
 import base64
-from ppp_vpn import credentials,static_address
+from ppp_vpn import credentials,static_address,validate_identity_password
 class PppTests(unittest.TestCase):
+    def test_identity_password_policy(self):
+        for ok in ("abcd1234","ABCDEFGH","12345678","a"*128):
+            self.assertEqual(validate_identity_password(ok),ok)
+        for bad in ("","abc1234","a"*129,"abcd-1234","abcd 1234","pass_word","пароль1234","abcd1234!","abcd\x001234"):
+            with self.assertRaises(ValueError):
+                validate_identity_password(bad)
+            with self.assertRaises(ValueError):
+                credentials(bad)
     def test_hash(self):
-        password="A-secure-test-password"
+        password="ASecureTestPassword1"
         nt,digest=credentials(password)
         from Crypto.Hash import MD4
         self.assertEqual(nt,MD4.new(password.encode("utf-16le")).hexdigest())

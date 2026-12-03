@@ -18,7 +18,7 @@ Routes `/api/v1/ppp/*`, helpers `ppp_vpn.py`, `ppp_import.py`, `routeros_ppp.py`
 
 ## Passwords (`ppp_vpn.credentials`)
 
-- Length **16–128** characters, ≤128 UTF-8 bytes, no NUL
+- **8–128** characters, Latin letters and digits only (`A–Z a–z 0–9`), no special characters (`ppp_vpn.validate_identity_password`)
 - **NT hash** (MD4 over UTF-16LE) for MS-CHAPv2 and salted SHA-512 storage form
 - Not the same rules as management IAM (Argon2)
 

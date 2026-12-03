@@ -1,3 +1,4 @@
+import {t} from '../i18n';
 import {useState} from 'react';
 import {Alert,Button,Select,Space,Table} from '../ui';
 import {useData,Fault} from '../hooks';
@@ -19,10 +20,10 @@ export default function IdentityAudit({request,id}:{request:Request;id:number}){
  const a=document.createElement('a');a.href=url;a.download='identity-'+id+'-audit-page-'+(offset/100+1)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
  };
  return <Space direction="vertical" className="full">
- <Alert type="info" message="События после создания единой записи. RADIUS и Device AAA сопоставляются по логину; это наблюдения, а не подтверждение личности или конкретной политики. Доступ только персональному администратору."/>
+ <Alert type="info" message={t("События после создания единой записи. RADIUS и Device AAA сопоставляются по логину; это наблюдения, а не подтверждение личности или конкретной политики. Доступ только персональному администратору.")}/>
  <Fault error={d.error}/>
- <Space wrap><Select value={source} options={[{value:'all',label:'Все события'},{value:'management',label:'Управление'},{value:'radius',label:'RADIUS'},{value:'device',label:'Device AAA'}]} onChange={v=>{setSource(String(v));setOffset(0)}}/><Button onClick={d.refresh} loading={d.loading}>Обновить</Button><Button disabled={d.loading||!d.data?.items.length} onClick={exportPage}>CSV текущей страницы</Button></Space>
- <Table<Event> rowKey={r=>r.source+':'+r.id} loading={d.loading} dataSource={d.data?.items??[]} pagination={false} columns={[{title:'Время',dataIndex:'event_at'},{title:'Источник',dataIndex:'source'},{title:'Событие',dataIndex:'event'},{title:'Инициатор',dataIndex:'actor'},{title:'NAS',dataIndex:'nas'}]}/>
- <Space wrap><Button disabled={!offset||d.loading} onClick={()=>setOffset(x=>Math.max(0,x-100))}>Назад</Button><span>Страница {offset/100+1}</span><Button disabled={d.loading||!d.data?.more||offset>=100000} onClick={()=>setOffset(x=>x+100)}>Далее</Button></Space>
+ <Space wrap><Select value={source} options={[{value:'all',label:t("Все события")},{value:'management',label:t("Управление")},{value:'radius',label:t("RADIUS")},{value:'device',label:t("Device AAA")}]} onChange={v=>{setSource(String(v));setOffset(0)}}/><Button onClick={d.refresh} loading={d.loading}>{t("Обновить")}</Button><Button disabled={d.loading||!d.data?.items.length} onClick={exportPage}>{t("CSV текущей страницы")}</Button></Space>
+ <Table<Event> rowKey={r=>r.source+':'+r.id} loading={d.loading} dataSource={d.data?.items??[]} pagination={false} columns={[{title:t("Время"),dataIndex:'event_at'},{title:t("Источник"),dataIndex:'source'},{title:t("Событие"),dataIndex:'event'},{title:t("Инициатор"),dataIndex:'actor'},{title:t("NAS"),dataIndex:'nas'}]}/>
+ <Space wrap><Button disabled={!offset||d.loading} onClick={()=>setOffset(x=>Math.max(0,x-100))}>{t("Назад")}</Button><span>{t("Страница")} {offset/100+1}</span><Button disabled={d.loading||!d.data?.more||offset>=100000} onClick={()=>setOffset(x=>x+100)}>{t("Далее")}</Button></Space>
  </Space>
 }

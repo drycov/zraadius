@@ -5,7 +5,7 @@ Management accounts are **independent** of RADIUS subscribers, device AAA users,
 ## Password hashing
 
 - Argon2id via `argon2-cffi`: `time_cost=3`, `memory_cost=65536` (64 MiB), `parallelism=2`
-- Password length enforced: **16–128** characters (`iam.hash_password`)
+- Console password policy: **8–128** characters, Latin letters and digits only, no special characters (`iam.validate_management_password`)
 
 ## Bootstrap
 

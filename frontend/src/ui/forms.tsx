@@ -1,4 +1,4 @@
-import React,{createContext,useContext,useEffect,useId,useRef,useSyncExternalStore} from 'react';
+import React,{createContext,useContext,useEffect,useId,useRef,useState,useSyncExternalStore} from 'react';
 type Node=React.ReactNode;type Style=React.CSSProperties;type Children={children?:Node;className?:string;style?:Style};
 type Values=Record<string,any>;
 type Rule={required?:boolean;min?:number;max?:number;pattern?:RegExp;message?:string};
@@ -22,16 +22,28 @@ function FormBase({form:external,initialValues,layout,disabled=false,onFinish,ch
  useEffect(()=>form.bind(()=>ref.current?.requestSubmit()),[form]);
  return <FormContext.Provider value={{form,disabled}}><form ref={ref} className={'zr-form '+(layout==='inline'?'zr-form-inline':'')} style={style} onSubmit={e=>{e.preventDefault();if(disabled)return;const v=form.validate();if(v)void onFinish?.(v)}}>{children}</form></FormContext.Provider>
 }
-function FormItem({name,label,rules=[],valuePropName,children}:{name:string;label?:Node;rules?:Rule[];valuePropName?:'checked';children:React.ReactElement}){
+type FormItemProps={name?:string;label?:Node;required?:boolean;rules?:Rule[];valuePropName?:'checked';extra?:Node;children:React.ReactElement};
+function FormItem(props:FormItemProps){return props.name===undefined?<PlainFormItem {...props}/>:<BoundFormItem {...props} name={props.name}/>}
+// Without `name` the item is only a labelled wrapper: the child keeps its own value/onChange.
+function PlainFormItem({label,required,extra,children}:FormItemProps){
+ const id=useId();const child=React.cloneElement(children,{id:children.props.id??id});
+ return <div className={'zr-field'+(label?'':' zr-field--unlabelled')}>{label&&<label className="dk-label" htmlFor={child.props.id}>{label}{required&&<span aria-hidden="true"> *</span>}</label>}{child}{extra&&<div className="zr-muted zr-field-extra">{extra}</div>}</div>
+}
+function BoundFormItem({name,label,required,rules=[],valuePropName,extra,children}:FormItemProps&{name:string}){
  const ctx=useContext(FormContext);if(!ctx)throw new Error('Form.Item outside Form');const {form,disabled}=ctx;const id=useId();
  useSyncExternalStore(form.subscribe,form.snapshot,form.snapshot);
  useEffect(()=>{form.fields.set(name,{name,rules,child:children});return()=>{form.fields.delete(name)}},[form,name,rules,children]);
  const v=form.values()[name];const error=form.errors()[name];const checked=valuePropName==='checked';const child=React.cloneElement(children,{id,name,disabled:disabled||children.props.disabled,'aria-invalid':!!error,'aria-describedby':error?id+'-error':undefined,...(checked?{checked:v??false}:{value:v??''}),onChange:(arg:any)=>{const next=arg?.target?(checked?arg.target.checked:arg.target.value):arg;form.set(name,next);children.props.onChange?.(arg)}});
- return <div className={'zr-field'+(label?'':' zr-field--unlabelled')}>{label&&<label className="dk-label" htmlFor={id}>{label}</label>}{child}{error&&<div id={id+'-error'} className="dk-text-danger" role="alert">{error}</div>}</div>
+ return <div className={'zr-field'+(label?'':' zr-field--unlabelled')}>{label&&<label className="dk-label" htmlFor={id}>{label}{required&&<span aria-hidden="true"> *</span>}</label>}{child}{extra&&!error&&<div className="zr-muted zr-field-extra">{extra}</div>}{error&&<div id={id+'-error'} className="dk-text-danger" role="alert">{error}</div>}</div>
 }
 export const Form=Object.assign(FormBase,{Item:FormItem,useForm});
 function InputBase(props:React.InputHTMLAttributes<HTMLInputElement>){return <input {...props} className={'dk-input '+(props.className??'')}/>}
-function Password(props:React.InputHTMLAttributes<HTMLInputElement>){return <InputBase {...props} type="password"/>}
+function Password(props:React.InputHTMLAttributes<HTMLInputElement>){
+ const [visible,setVisible]=useState(false);
+ return <span className="zr-password"><InputBase {...props} type={visible?'text':'password'}/><button type="button" className="zr-password-toggle" disabled={props.disabled} aria-label={visible?'Скрыть пароль':'Показать пароль'} aria-pressed={visible} title={visible?'Скрыть пароль':'Показать пароль'} onClick={()=>setVisible(v=>!v)}>{visible
+  ?<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+  :<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>}</button></span>
+}
 function TextArea(props:React.TextareaHTMLAttributes<HTMLTextAreaElement>){return <textarea {...props} className={'dk-input '+(props.className??'')}/>}
 export const Input=Object.assign(InputBase,{Password,Search:InputBase,TextArea});
 export function InputNumber({value,onChange,min,max,...rest}:Omit<React.InputHTMLAttributes<HTMLInputElement>,'onChange'|'value'> & {value?:number|string|null;onChange?:(v:number|null)=>void}){return <InputBase {...rest} type="number" min={min} max={max} value={value??''} onChange={e=>onChange?.(e.target.value===''?null:e.target.valueAsNumber)}/>}

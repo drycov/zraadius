@@ -64,7 +64,7 @@ docker compose exec api python bootstrap_admin.py
 ```
 
 - Username: `[a-zA-Z0-9_.-]{1,64}`
-- Password: **16–128** characters (Argon2id)
+- Password: **8–128** characters, `A–Z a–z 0–9` only (Argon2id)
 - Fails if an enabled `admin` already exists
 - Alternative: open the UI before any admin exists — the setup wizard creates the first admin
 

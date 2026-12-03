@@ -108,3 +108,10 @@
 .zr-identity-summary{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:12px;background:var(--tg-secondary);border-radius:var(--radius-sm)}
 .zr-dialog-wide{width:min(1120px,calc(100vw - 32px));max-width:min(1120px,calc(100vw - 32px))}
 @media(max-width:600px){.zr-tabpanel:not([hidden]){padding:12px;gap:12px}.zr-tablist{padding-inline:6px}.zr-tablist>button{padding-inline:10px}.zr-dialog-wide{width:calc(100vw - 16px);max-width:calc(100vw - 16px)}}
+.zr-password{position:relative;display:flex;min-width:0;max-width:100%}
+.zr-password>.dk-input{flex:1;min-width:0;height:44px;min-height:44px;padding:0 44px 0 12px;line-height:normal}
+.zr-password-toggle{position:absolute;top:0;right:0;width:44px;height:44px;display:grid;place-items:center;border:0;background:transparent;color:var(--tg-hint);cursor:pointer;border-radius:var(--radius-sm)}
+.zr-password-toggle:hover:not(:disabled){color:var(--tg-text)}
+.zr-password-toggle:focus-visible{outline:2px solid var(--tg-button);outline-offset:-2px}
+.zr-password-toggle:disabled{cursor:not-allowed;opacity:.5}
+.zr-field-extra{font-size:var(--text-sm)}

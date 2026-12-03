@@ -12,7 +12,7 @@
 Ограничения bootstrap:
 
 - username: `[a-zA-Z0-9_.-]{1,64}`
-- password: 16–128 символов (Argon2id)
+- password: 8–128 символов, только `A–Z a–z 0–9`, без спецсимволов (Argon2id)
 - advisory lock `7281192202` (тот же, что у `bootstrap_admin.py`)
 - rate limit через `zradius_login_limits` (bucket `setup-bootstrap`)
 - при существующем admin → `409`

@@ -7,7 +7,7 @@ from psycopg.rows import dict_row
 from fastapi import FastAPI, Depends, HTTPException, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from pydantic import BaseModel, Field, SecretStr, IPvAnyAddress
+from pydantic import BaseModel, Field, SecretStr, IPvAnyAddress, field_validator
 from typing import Literal
 from datetime import datetime
 from psycopg.errors import UniqueViolation
@@ -17,7 +17,7 @@ from secret_crypto import key as secret_key, seal, unseal
 from cryptography.exceptions import InvalidTag
 from contextvars import ContextVar
 from starlette.concurrency import run_in_threadpool
-from iam import hash_password, verify_password, token_digest, new_token, permitted
+from iam import hash_password, verify_password, token_digest, new_token, permitted, validate_management_password
 from uuid import UUID
 from service_tokens import PREFIX as SERVICE_PREFIX, SCOPES as SERVICE_SCOPES, issue_token, valid_token, allowed as service_allowed
 from mfa import new_seed, seed_from_envelope, match_step, recovery_codes, uri as mfa_uri
@@ -114,6 +114,9 @@ def ready():
     except (psycopg.Error, RuntimeError):
         raise HTTPException(503,"Database unavailable")
     return {"status":"ready"}
+
+from setup_api import mount as mount_setup
+mount_setup(app, auth, db, require_schema)
 
 @app.get("/api/v1/users", dependencies=[Depends(auth)])
 def users(limit: int = 100, offset: int = 0):
@@ -1250,7 +1253,13 @@ def management_state(user_id:int,body:UserState):
     return {"enabled":body.enabled}
 
 class ManagementPassword(BaseModel):
-    password:SecretStr=Field(min_length=16,max_length=128)
+    password:SecretStr=Field(min_length=8,max_length=128)
+
+    @field_validator("password")
+    @classmethod
+    def _password_policy(cls,value:SecretStr)->SecretStr:
+        validate_management_password(value.get_secret_value())
+        return value
 
 class OwnPassword(ManagementPassword):
     current_password:SecretStr=Field(min_length=1,max_length=128)
@@ -1704,7 +1713,12 @@ def create_device_reply_profile(body:DeviceReplyProfileCreate):
 
 
 # Dedicated L2TP identities; no fallback to subscriber radcheck.
-from ppp_vpn import credentials as ppp_credentials, static_address
+from ppp_vpn import credentials as ppp_credentials, static_address, validate_identity_password
+
+def _identity_password_policy(value):
+    if value is not None:
+        validate_identity_password(value.get_secret_value())
+    return value
 
 class PppProfileCreate(BaseModel):
     name:str=Field(min_length=1,max_length=64,pattern=r"^[A-Za-z0-9_.-]+$")
@@ -1722,7 +1736,8 @@ class L2tpAssignment(BaseModel):
 
 class L2tpUserCreate(L2tpAssignment):
     username:str=Field(min_length=1,max_length=64,pattern=r"^[A-Za-z0-9_.@-]+$")
-    password:SecretStr=Field(min_length=16,max_length=128)
+    password:SecretStr=Field(min_length=8,max_length=128)
+    _password_policy=field_validator("password")(classmethod(lambda cls,v:_identity_password_policy(v)))
 
 def lock_ppp_policy(conn):
     conn.execute("SELECT pg_advisory_xact_lock(7281192214)")
@@ -1799,7 +1814,8 @@ def l2tp_user_state(user_id:int,body:UserState):
         return row
 
 class PppPassword(BaseModel):
-    password:SecretStr=Field(min_length=16,max_length=128)
+    password:SecretStr=Field(min_length=8,max_length=128)
+    _password_policy=field_validator("password")(classmethod(lambda cls,v:_identity_password_policy(v)))
 
 @app.put("/api/v1/ppp/l2tp/users/{user_id}/password",dependencies=[Depends(auth)])
 def l2tp_password(user_id:int,body:PppPassword):
@@ -3392,7 +3408,7 @@ class IdentityCreate(BaseModel):
     username:str=Field(min_length=1,max_length=64,pattern=r"^[A-Za-z0-9_.-]+$")
     full_name:str=Field(default="",max_length=200)
     department:str=Field(default="",max_length=200)
-    password:SecretStr=Field(min_length=16,max_length=128)
+    password:SecretStr=Field(min_length=8,max_length=128)
     device:IdentityDeviceAssignment|None=None
     l2tp:L2tpAssignment|None=None
     pppoe:IdentityPppoeAssignment|None=None
@@ -3870,8 +3886,9 @@ def identities(limit:int=100,offset:int=0,q:str="",enabled:bool|None=None,accoun
 class LegacyIdentityMigration(BaseModel):
     service:Literal["device","l2tp","console"]
     user_id:int=Field(gt=0)
-    password:SecretStr|None=Field(default=None,min_length=16,max_length=128)
+    password:SecretStr|None=Field(default=None,min_length=8,max_length=128)
     preview:bool=True
+    _password_policy=field_validator("password")(classmethod(lambda cls,v:_identity_password_policy(v)))
     model_config={"extra":"forbid"}
 
 @app.get("/api/v1/identities/legacy-candidates")
@@ -3973,8 +3990,9 @@ def legacy_radius_assessment(username:str,principal=Depends(auth)):
 
 class LegacyEapMigration(BaseModel):
     username:str=Field(min_length=1,max_length=64,pattern=r"^[A-Za-z0-9_.-]+$")
-    password:SecretStr|None=Field(default=None,min_length=16,max_length=128)
+    password:SecretStr|None=Field(default=None,min_length=8,max_length=128)
     preview:bool=True
+    _password_policy=field_validator("password")(classmethod(lambda cls,v:_identity_password_policy(v)))
     model_config={"extra":"forbid"}
 
 @app.get("/api/v1/identities/legacy-eap-candidates")

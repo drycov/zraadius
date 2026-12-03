@@ -1,3 +1,4 @@
+import {t} from '../i18n';
 import {useState} from 'react';
 import {Alert,Button,Checkbox,Space,Table,Tag} from '../ui';
 import {useData,Fault} from '../hooks';
@@ -6,13 +7,13 @@ type Snapshot=Record<string,Record<string,unknown>|null>;
 type Entry={id:number;identity_id:number;username:string;actor:string;operation:'apply'|'rollback';revision:string;before_state:Snapshot;after_state:Snapshot;rollback_of:number|null;created_at:string;rolled_back:boolean};
 type History={items:Entry[];more:boolean};
 const PAGE=25;
-const display=(v:unknown)=>v===undefined||v===null?'—':typeof v==='boolean'?(v?'Включено':'Отключено'):typeof v==='object'?JSON.stringify(v):String(v);
+const display=(v:unknown)=>v===undefined||v===null?'—':typeof v==='boolean'?(v?t("Включено"):t("Отключено")):typeof v==='object'?JSON.stringify(v):String(v);
 type Difference={key:string;service:string;field:string;before:unknown;after:unknown};
 function differences(entry:Entry):Difference[]{
  return [...new Set([...Object.keys(entry.before_state),...Object.keys(entry.after_state)])].sort().flatMap(service=>{
   const before=entry.before_state[service],after=entry.after_state[service];
   const fields=[...new Set([...Object.keys(before??{}),...Object.keys(after??{})])].sort();
-  return [{key:service+':presence',service,field:'Назначение',before:before?'Существует':'Отсутствует',after:after?'Существует':'Отсутствует'},...fields.map(field=>({key:service+':'+field,service,field,before:before?.[field],after:after?.[field]}))];
+  return [{key:service+':presence',service,field:t("Назначение"),before:before?t("Существует"):t("Отсутствует"),after:after?t("Существует"):t("Отсутствует")},...fields.map(field=>({key:service+':'+field,service,field,before:before?.[field],after:after?.[field]}))];
  });
 }
 export default function IdentityPolicyHistory({request,id}:{request:Request;id:number}){
@@ -32,25 +33,25 @@ export default function IdentityPolicyHistory({request,id}:{request:Request;id:n
   setBusy(true);setError('');setSuccess('');
   try{
    const result=await request<{history_id:number}>('identities/'+id+'/policy-history/'+entry.id+'/rollback','POST',{confirm:true});
-   setSuccess('Восстановление выполнено. Транзакция #'+result.history_id+'. Активные сессии не завершены.');
+   setSuccess(t("Восстановление выполнено. Транзакция #")+result.history_id+t(". Активные сессии не завершены."));
    setOffset(0);refresh();
-  }catch(e){setError(e instanceof Error?e.message:'Ошибка восстановления');refresh()}
+  }catch(e){setError(e instanceof Error?e.message:t("Ошибка восстановления"));refresh()}
   finally{setBusy(false)}
  };
  return <Space direction="vertical" className="full">
- <Alert type="info" message="История содержит операции применения и восстановления профилей. Сервер проверяет текущие назначения, последующие транзакции и индивидуальные исключения перед rollback."/>
+ <Alert type="info" message={t("История содержит операции применения и восстановления профилей. Сервер проверяет текущие назначения, последующие транзакции и индивидуальные исключения перед rollback.")}/>
  <Fault error={d.error||error}/>{success&&<Alert type="success" message={success}/>}
- <Space wrap><Button disabled={busy||d.loading} onClick={()=>{setError('');setSuccess('');refresh()}}>Обновить</Button><Button disabled={busy||d.loading||offset===0} onClick={()=>page(Math.max(0,offset-PAGE))}>Назад</Button><span>Страница {Math.floor(offset/PAGE)+1}</span><Button disabled={busy||d.loading||!d.data?.more} onClick={()=>page(offset+PAGE)}>Далее</Button></Space>
+ <Space wrap><Button disabled={busy||d.loading} onClick={()=>{setError('');setSuccess('');refresh()}}>{t("Обновить")}</Button><Button disabled={busy||d.loading||offset===0} onClick={()=>page(Math.max(0,offset-PAGE))}>{t("Назад")}</Button><span>{t("Страница")} {Math.floor(offset/PAGE)+1}</span><Button disabled={busy||d.loading||!d.data?.more} onClick={()=>page(offset+PAGE)}>{t("Далее")}</Button></Space>
  <Table<Entry> rowKey="id" pagination={false} loading={d.loading} dataSource={d.data?.items??[]} columns={[
- {title:'ID',dataIndex:'id'},{title:'Дата',render:(_,r)=>new Date(r.created_at).toLocaleString()},
- {title:'Администратор',dataIndex:'actor'},{title:'Операция',render:(_,r)=><Tag color={r.operation==='apply'?'blue':'orange'}>{r.operation==='apply'?'APPLY':'ROLLBACK'}</Tag>},
- {title:'Услуги',render:(_,r)=>Object.keys(r.after_state).join(', ')},
- {title:'Состояние',render:(_,r)=>r.rolled_back?'Отменена':r.operation==='rollback'?'Восстановление #'+r.rollback_of:'Применена'},
- {title:'Действия',render:(_,r)=><Button disabled={busy} onClick={()=>{setSelected(r.id);setConfirmed(false);setError('');setSuccess('')}}>Подробнее</Button>}
+ {title:t("ID"),dataIndex:'id'},{title:t("Дата"),render:(_,r)=>new Date(r.created_at).toLocaleString()},
+ {title:t("Администратор"),dataIndex:'actor'},{title:t("Операция"),render:(_,r)=><Tag color={r.operation==='apply'?'blue':'orange'}>{r.operation==='apply'?'APPLY':'ROLLBACK'}</Tag>},
+ {title:t("Услуги"),render:(_,r)=>Object.keys(r.after_state).join(', ')},
+ {title:t("Состояние"),render:(_,r)=>r.rolled_back?t("Отменена"):r.operation==='rollback'?t("Восстановление #")+r.rollback_of:t("Применена")},
+ {title:t("Действия"),render:(_,r)=><Button disabled={busy} onClick={()=>{setSelected(r.id);setConfirmed(false);setError('');setSuccess('')}}>{t("Подробнее")}</Button>}
  ]}/>
- {entry&&<Space direction="vertical" className="full"><strong>Транзакция #{entry.id}</strong><span>Пользователь: {entry.username}</span><span>Ревизия: <code>{entry.revision}</code></span>
- <Table<Difference> rowKey="key" pagination={false} dataSource={differences(entry)} columns={[{title:'Услуга',dataIndex:'service'},{title:'Параметр',dataIndex:'field'},{title:'BEFORE',render:(_,r)=>display(r.before)},{title:'AFTER',render:(_,r)=>display(r.after)}]}/>
- {entry.operation==='apply'&&!entry.rolled_back&&<><Alert type="warning" message="Rollback восстановит все услуги этой транзакции. Если назначения, исключения или история изменились, сервер отклонит запрос. Активные сессии автоматически не завершаются."/><Checkbox checked={confirmed} disabled={busy} onChange={e=>setConfirmed(e.target.checked)}>Подтверждаю восстановление всей транзакции #{entry.id}</Checkbox><Button type="primary" disabled={!confirmed||busy||d.loading} loading={busy} onClick={()=>void rollback()}>Восстановить BEFORE</Button></>}
- <Button disabled={busy} onClick={clear}>Закрыть детали</Button></Space>}
+ {entry&&<Space direction="vertical" className="full"><strong>{t("Транзакция #")}{entry.id}</strong><span>{t("Пользователь:")} {entry.username}</span><span>{t("Ревизия:")} <code>{entry.revision}</code></span>
+ <Table<Difference> rowKey="key" pagination={false} dataSource={differences(entry)} columns={[{title:t("Услуга"),dataIndex:'service'},{title:t("Параметр"),dataIndex:'field'},{title:t("BEFORE"),render:(_,r)=>display(r.before)},{title:t("AFTER"),render:(_,r)=>display(r.after)}]}/>
+ {entry.operation==='apply'&&!entry.rolled_back&&<><Alert type="warning" message={t("Rollback восстановит все услуги этой транзакции. Если назначения, исключения или история изменились, сервер отклонит запрос. Активные сессии автоматически не завершаются.")}/><Checkbox checked={confirmed} disabled={busy} onChange={e=>setConfirmed(e.target.checked)}>{t("Подтверждаю восстановление всей транзакции #")}{entry.id}</Checkbox><Button type="primary" disabled={!confirmed||busy||d.loading} loading={busy} onClick={()=>void rollback()}>{t("Восстановить BEFORE")}</Button></>}
+ <Button disabled={busy} onClick={clear}>{t("Закрыть детали")}</Button></Space>}
  </Space>
 }

@@ -1,5 +1,5 @@
 import unittest
-from iam import hash_password,verify_password,new_token,token_digest,permitted
+from iam import hash_password,verify_password,new_token,token_digest,permitted,validate_management_password
 class IamTests(unittest.TestCase):
     def test_password(self):
         password="test-password-long-enough"
@@ -7,6 +7,12 @@ class IamTests(unittest.TestCase):
         self.assertTrue(digest.startswith("$argon2id$"))
         self.assertTrue(verify_password(digest,password))
         self.assertFalse(verify_password(digest,"incorrect"))
+    def test_management_password_policy(self):
+        for ok in ("abcd1234","ABCDEFGH","12345678","a"*128):
+            self.assertEqual(validate_management_password(ok),ok)
+        for bad in ("","abc1234","a"*129,"abcd-1234","abcd 1234","pass_word","пароль1234","abcd1234!"):
+            with self.assertRaises(ValueError):
+                validate_management_password(bad)
     def test_session(self):
         token,digest=new_token()
         self.assertEqual(digest,token_digest(token))

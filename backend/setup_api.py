@@ -1,12 +1,18 @@
 """Setup wizard HTTP routes mounted onto the FastAPI app."""
 from fastapi import Depends, HTTPException, Request
-from pydantic import BaseModel, Field, SecretStr
+from pydantic import BaseModel, Field, SecretStr, field_validator
 from setup_wizard import collect_status, checklist as setup_checklist, validate_bootstrap_username
-from iam import hash_password, token_digest
+from iam import hash_password, token_digest, validate_management_password
 
 class SetupBootstrap(BaseModel):
     username: str = Field(min_length=1, max_length=64, pattern=r"^[a-zA-Z0-9_.-]+$")
-    password: SecretStr = Field(min_length=16, max_length=128)
+    password: SecretStr = Field(min_length=8, max_length=128)
+
+    @field_validator("password")
+    @classmethod
+    def _password_policy(cls, value: SecretStr) -> SecretStr:
+        validate_management_password(value.get_secret_value())
+        return value
 
 def mount(app, auth, db, require_schema):
     @app.get("/api/v1/setup/status")

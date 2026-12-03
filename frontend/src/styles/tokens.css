@@ -1,0 +1,98 @@
+/* ZRADIUS console — design tokens. Dark is the default operator theme. */
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b0e13;
+  --bg-sunken: #080a0e;
+  --surface: #10141a;
+  --surface-2: #151a22;
+  --surface-3: #1b2129;
+  --hover: rgba(148, 170, 200, 0.07);
+  --active: rgba(76, 154, 255, 0.12);
+  --border: #222934;
+  --border-strong: #2f3845;
+  --text: #dbe1ea;
+  --text-2: #98a3b3;
+  --text-3: #677285;
+  --accent: #4c9aff;
+  --accent-strong: #76b2ff;
+  --accent-text: #ffffff;
+  --accent-soft: rgba(76, 154, 255, 0.14);
+  --success: #3fb950;
+  --success-soft: rgba(63, 185, 80, 0.13);
+  --warning: #d6a23a;
+  --warning-soft: rgba(214, 162, 58, 0.13);
+  --danger: #f2555a;
+  --danger-soft: rgba(242, 85, 90, 0.13);
+  --info: #58a6ff;
+  --info-soft: rgba(88, 166, 255, 0.12);
+  --violet: #a78bfa;
+  --violet-soft: rgba(167, 139, 250, 0.13);
+  --overlay: rgba(3, 5, 8, 0.66);
+  --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--border-strong);
+  --focus: 0 0 0 2px var(--bg), 0 0 0 4px rgba(76, 154, 255, 0.55);
+  --scrollbar: #2a323e;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f3f5f8;
+  --bg-sunken: #eaedf2;
+  --surface: #ffffff;
+  --surface-2: #f7f8fa;
+  --surface-3: #eef1f5;
+  --hover: rgba(30, 50, 80, 0.05);
+  --active: rgba(26, 115, 232, 0.09);
+  --border: #dfe3ea;
+  --border-strong: #c9d0db;
+  --text: #19202b;
+  --text-2: #546070;
+  --text-3: #808b9b;
+  --accent: #1a6fe0;
+  --accent-strong: #0f58bb;
+  --accent-text: #ffffff;
+  --accent-soft: rgba(26, 111, 224, 0.1);
+  --success: #1a7f37;
+  --success-soft: rgba(26, 127, 55, 0.1);
+  --warning: #9a6700;
+  --warning-soft: rgba(191, 135, 0, 0.12);
+  --danger: #cf222e;
+  --danger-soft: rgba(207, 34, 46, 0.09);
+  --info: #0969da;
+  --info-soft: rgba(9, 105, 218, 0.09);
+  --violet: #8250df;
+  --violet-soft: rgba(130, 80, 223, 0.1);
+  --overlay: rgba(15, 23, 35, 0.4);
+  --shadow-pop: 0 12px 32px rgba(15, 23, 35, 0.14), 0 0 0 1px var(--border);
+  --focus: 0 0 0 2px var(--bg), 0 0 0 4px rgba(26, 111, 224, 0.45);
+  --scrollbar: #c5ccd7;
+}
+
+:root {
+  --font: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", "Cascadia Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs: 13px;
+  --fs-md: 14px;
+  --fs-lg: 16px;
+  --fs-xl: 19px;
+  --fs-2xl: 24px;
+  --r-sm: 4px;
+  --r: 6px;
+  --r-lg: 8px;
+  --control-h: 30px;
+  --control-h-sm: 24px;
+  --row-h: 32px;
+  --sidebar-w: 224px;
+  --sidebar-w-rail: 52px;
+  --topbar-h: 44px;
+  --gap: 12px;
+  --pad: 16px;
+  --z-sticky: 20;
+  --z-sidebar: 40;
+  --z-pop: 60;
+  --z-modal: 80;
+  --z-toast: 100;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}

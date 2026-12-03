@@ -1,3 +1,4 @@
+import {t} from './i18n';
 import {useEffect,useState} from 'react';
 import {App} from './ui';
 import type {Request} from './api';
@@ -12,4 +13,4 @@ export function useData<T>(request:Request,path:string){
  return {data,error,loading,refresh:()=>reload(v=>v+1)};
 }
 export function Fault({error}:{error:string}){return error?<KitAlert tone="error">{error}</KitAlert>:null}
-export function useAction(refresh:()=>void){const {message}=App.useApp();const [busy,setBusy]=useState(false);return {busy,run:async(fn:()=>Promise<unknown>,done?:()=>void)=>{setBusy(true);try{await fn();message.success('Изменения сохранены');done?.();refresh()}catch(e){message.error(e instanceof Error?e.message:'Ошибка запроса')}finally{setBusy(false)}}}}
+export function useAction(refresh:()=>void){const {message}=App.useApp();const [busy,setBusy]=useState(false);return {busy,run:async(fn:()=>Promise<unknown>,done?:()=>void)=>{setBusy(true);try{await fn();message.success(t("Изменения сохранены"));done?.();refresh()}catch(e){message.error(e instanceof Error?e.message:t("Ошибка запроса"))}finally{setBusy(false)}}}}
