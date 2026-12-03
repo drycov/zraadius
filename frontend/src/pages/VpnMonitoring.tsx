@@ -2,7 +2,7 @@ import {t as tr} from '../i18n';
 import {useEffect,useState} from 'react';
 import {Alert,Button,Checkbox,Space,Table,Tag} from '../ui';
 import Disclosure from '../ui/Disclosure';
-import {StatCard} from '../vendor/design-kit/components/StatCard';
+import {StatCard} from '../ui';
 import {useData,Fault} from '../hooks';
 import type {Request} from '../api';
 type NasRow={address:string;name:string;open_records:number;needs_review:number;rx_bytes:string;tx_bytes:string};

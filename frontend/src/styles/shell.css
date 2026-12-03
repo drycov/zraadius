@@ -114,6 +114,11 @@
 .zr-auth--single .zr-auth__panel { width: min(560px, 100%); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 28px; }
 .zr-auth--single .zr-auth__form { max-width: none; }
 
+/* Standalone centered screens (bootstrap gate, loading). */
+.login { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; background: radial-gradient(900px 420px at 50% -10%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%), var(--bg); }
+.login > .zr-card { width: min(520px, 100%); box-shadow: var(--shadow-pop); }
+.login .zr-card__head { min-height: 46px; }
+
 /* ---------- Setup wizard ---------- */
 .zr-setup { display: flex; flex-direction: column; gap: 14px; }
 .zr-setup-login { /* kept for compatibility with BootstrapGate markup */ }
