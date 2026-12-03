@@ -8,7 +8,7 @@ const sections:Section[]=[
  {key:'network',label:'Сетевая инфраструктура',icon:<NavIcon kind="network"/>,routes:['nas','ipam','device']},
  {key:'radius',label:'RADIUS / AAA',icon:<NavIcon kind="shield"/>,routes:['services','dictionary','proxy','pki']},
  {key:'monitoring',label:'Мониторинг и аудит',icon:<NavIcon kind="activity"/>,routes:['accounting','audit']},
- {key:'admin',label:'Администрирование',icon:<NavIcon kind="settings"/>,routes:['iam','account']},
+ {key:'admin',label:'Администрирование',icon:<NavIcon kind="settings"/>,routes:['setup','iam','account']},
 ];
 function NavIcon({kind}:{kind:string}){
  const paths:Record<string,ReactNode>={
