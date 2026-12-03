@@ -45,7 +45,8 @@ label > .zr-input, label > select, label > input, label > textarea { color: var(
 .zr-num { font-variant-numeric: tabular-nums; }
 .dk-text-danger, .zr-text-danger { color: var(--danger); font-size: var(--fs-sm); }
 .zr-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.dk-grid-auto, .zr-stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: var(--r-lg); overflow: hidden; }
+.dk-grid-auto, .zr-stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); overflow: hidden; }
+.dk-grid-auto > *, .zr-stat-grid > * { box-shadow: 1px 1px 0 var(--border); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }

@@ -1,11 +1,11 @@
-import {t} from '../i18n';
+import {locale,t} from '../i18n';
 import {Alert,Button,Card,StatCard,Tag} from '../ui';
 import {ActivityOutlined,AuditOutlined,ReloadOutlined,ServerOutlined,UserOutlined,WandOutlined} from '../ui/icons';
 import {type Request,type Dashboard} from '../api';
 import {useData,Fault} from '../hooks';
 
 type SetupStatus={setup_complete:boolean;next_step:string;nas_count:number;nas_with_services?:number;admin_exists?:boolean;identity_count?:number;schema_ready?:boolean;flags?:Record<string,string|boolean>};
-const fmt=(v:number|undefined)=>v===undefined?'—':v.toLocaleString();
+const fmt=(v:number|undefined)=>v===undefined?'—':v.toLocaleString(locale());
 
 export default function Overview({request}:{request:Request}){
  const d=useData<Dashboard>(request,'dashboard');
@@ -45,7 +45,7 @@ export default function Overview({request}:{request:Request}){
     <Alert type="info" message={t('Открытые записи Accounting не гарантируют фактическую доступность клиента. NAS в реестре не означает применение к FreeRADIUS.')}/>
    </div>
    <div className="zr-overview__col">
-    <Card title={t('Готовность')} extra={s&&<Tag color={s.setup_complete?'green':'orange'}>{s.setup_complete?t('Настроено'):t('{0} из {1}',done,steps.length)}</Tag>}>
+    <Card title={t('Готовность')} extra={s&&<Tag color={s.setup_complete?'green':'orange'}>{s.setup_complete?t('Настроено'):done===steps.length?t('Требуется проверка'):t('{0} из {1}',done,steps.length)}</Tag>}>
      {setup.error?<Fault error={setup.error}/>:!s?<span className="zr-muted">{t('Загрузка…')}</span>:<>
       <div className="zr-meter" aria-label={t('Прогресс настройки')}><span style={{width:(steps.length?done/steps.length*100:0)+'%'}}/></div>
       <ul className="zr-setup-checklist">
