@@ -1048,5 +1048,7 @@ const en:Record<string,string>={
  "{0}–{1} из {2}":"{0}–{1} of {2}",
  "Первая страница":"First page",
  "Последняя страница":"Last page",
+ "Хост или подсеть, напр. 10.216.0.0/16":"Host or subnet, e.g. 10.216.0.0/16",
+ "Адрес":"Address",
 };
 export default en;

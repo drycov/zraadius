@@ -25,7 +25,7 @@ function FormBase({form:external,initialValues,layout,disabled=false,onFinish,ch
 }
 type FormItemProps={name?:string;label?:Node;required?:boolean;rules?:Rule[];valuePropName?:'checked';extra?:Node;children:React.ReactElement};
 function FieldLabel({htmlFor,label,required}:{htmlFor:string;label:Node;required?:boolean}){
- return <label className="zr-field__label" htmlFor={htmlFor}>{label}{required&&<span className="zr-field__req" aria-hidden="true">*</span>}</label>
+ return <label className={'zr-field__label'+(required?' is-required':'')} htmlFor={htmlFor}>{label}</label>
 }
 function FormItem(props:FormItemProps){return props.name===undefined?<PlainFormItem {...props}/>:<BoundFormItem {...props} name={props.name}/>}
 // Without `name` the item is only a labelled wrapper: the child keeps its own value/onChange.

@@ -7,8 +7,8 @@ async function mockApi(page:Page,role='admin',extra?:Handler){
   if(path.endsWith('/setup/status'))return route.fulfill({json:{bootstrap_available:false,setup_complete:true,next_step:'done',nas_count:1,schema_ready:true,admin_exists:true}});
   if(path.endsWith('/iam/login'))return route.fulfill({json:{access_token:'test-session',username:role,role}});
   if(path.endsWith('/dashboard'))return route.fulfill({json:{users:1,nas:0,groups:0,disabled_users:0,open_sessions:0,accounting_records:0,audit_24h:0}});
-  const handled=await extra?.(path,method,url,route);
-  if(handled!==undefined)return;
+  const handled=extra?.(path,method,url,route);
+  if(handled!==undefined){await handled;return}
   return route.fulfill({json:[]});
  });
 }
@@ -25,7 +25,7 @@ test('login, navigation and NAS creation with numeric/string payload preservatio
  await signIn(page);
  await expect(page.getByRole('heading',{name:'Обзор'})).toBeVisible();
  await page.getByRole('button',{name:'NAS',exact:true}).click();await expect(page).toHaveURL(/#\/nas$/);
- await page.getByLabel('IP',{exact:true}).fill('192.0.2.10');await page.getByLabel('Имя',{exact:true}).fill('BNG-01');await page.getByLabel('Shared Secret',{exact:true}).fill('a'.repeat(32));await page.getByRole('button',{name:'Добавить',exact:true}).click();
+ await page.getByLabel('IP / CIDR',{exact:true}).fill('192.0.2.10');await page.getByLabel('Имя',{exact:true}).fill('BNG-01');await page.getByLabel('Shared Secret',{exact:true}).fill('a'.repeat(32));await page.getByRole('button',{name:'Добавить',exact:true}).click();
  await expect.poll(()=>created).toMatchObject({address:'192.0.2.10',name:'BNG-01',vendor:'mikrotik'});
  await page.goBack();await expect(page.getByRole('heading',{name:'Обзор'})).toBeVisible();
 });

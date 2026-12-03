@@ -101,7 +101,7 @@ a.zr-stat:hover { background: var(--surface-2); }
 .zr-form-inline > .zr-field--unlabelled > .zr-checkbox { min-height: var(--control-h); }
 .zr-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; max-width: 100%; }
 .zr-field__label { display: flex; flex-direction: row; gap: 3px; align-items: baseline; font-size: var(--fs-sm); font-weight: 500; color: var(--text-2); line-height: 1.35; }
-.zr-field__req { color: var(--danger); }
+.zr-field__label.is-required::after { content: "*"; color: var(--danger); }
 .zr-field__error { color: var(--danger); font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .zr-input {
   width: 100%; min-width: 0; height: var(--control-h); padding: 0 9px;
