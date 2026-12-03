@@ -5,6 +5,7 @@ import {DashboardOutlined,UserOutlined,TeamOutlined,ClusterOutlined,HistoryOutli
 import {client,ApiError,type Request,type User,type Group,type Nas,type Session,type Audit,type Dashboard,type Attribute} from './api';
 import './vendor/design-kit/css/index.css';
 import './style.css';
+import './setup-wizard.css';
 import {detectScheme} from './vendor/design-kit/theme';
 import {StatCard} from './vendor/design-kit/components/StatCard';
 import {Alert as KitAlert} from './vendor/design-kit/components/Alert';
