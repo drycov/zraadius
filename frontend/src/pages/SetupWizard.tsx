@@ -33,6 +33,7 @@ type Checklist={status:SetupStatus;steps:ChecklistStep[];actor:string};
 
 const PASSWORD_RE=/^[A-Za-z0-9]{8,128}$/;
 const USERNAME_RE=/^[A-Za-z0-9_.-]{1,64}$/;
+const SECRET_RE=/^[A-Za-z0-9]{32,128}$/;
 
 const STEP_LABELS:Record<string,string>=lazyT({
  welcome:'Обзор',
@@ -66,7 +67,7 @@ async function publicBootstrap(username:string,password:string){
     else if(Array.isArray(d)){
      detail=d.map((item:unknown)=>{
       if(item&&typeof item==='object'&&'msg' in item&&typeof (item as {msg:unknown}).msg==='string'){
-       const loc=Array.isArray((item as {loc?:unknown}).loc)?(item as unknown as {loc:unknown[]}).loc.filter(x=>x!=='body').join('.'):'';
+       const loc=Array.isArray((item as {loc?:unknown}).loc)?(item as {loc:unknown[]}).loc.filter(x=>x!=='body').join('.'):'';
        return (loc?loc+': ':'')+(item as {msg:string}).msg;
       }
       return '';
@@ -176,21 +177,31 @@ export default function SetupWizard({request}:{request:Request}){
  },[status]);
 
  const createNas=async()=>{
+  if(busy)return;
+  const address=nasForm.address.trim();
+  const name=nasForm.name.trim();
+  const secret=nasForm.secret;
+  if(!address||!name){setError(t("Укажите адрес (IP или CIDR) и имя NAS"));return}
+  if(!SECRET_RE.test(secret)){
+   setError(t("Shared secret: минимум 32 символа, только латиница и цифры (без спецсимволов и пробелов)"));
+   return;
+  }
   setBusy(true);setError('');
   try{
    const row=await request<{id:number}>('nas','POST',{
-    address:nasForm.address.trim(),
-    name:nasForm.name.trim(),
+    address,
+    name,
     vendor:nasForm.vendor,
-    secret:nasForm.secret,
+    secret,
     description:nasForm.description,
    });
    setSelectedNas(String(row.id));
-   setSelectedServices(['l2tp','device-aaa']);
+   setSelectedServices(['device-aaa','l2tp']);
    await refreshStatus();
    setStep('services');
-  }catch(e){setError(e instanceof Error?e.message:t("Не удалось создать NAS"))}
-  finally{setBusy(false)}
+  }catch(e){
+   setError(e instanceof ApiError?e.message:e instanceof Error?e.message:t("Не удалось создать NAS"));
+  }finally{setBusy(false)}
  };
 
  const saveServices=async()=>{
@@ -231,15 +242,15 @@ export default function SetupWizard({request}:{request:Request}){
    <Button type="primary" style={{marginTop:16}} onClick={()=>setStep(status?.nas_count? (status.nas_with_services?'runtime':'services'):'nas')}>{t("Продолжить")}</Button>
   </Card>}
   {step==='nas'&&<Card title={t("Добавить первый NAS")}>
-   <Alert type="warning" message={t("Shared secret: ≥32 символа, только A–Z a–z 0–9. Адрес: хост или CIDR (напр. 10.216.0.0/16), не loopback/unspecified.")}/>
+   <Alert type="warning" message={t("Shared secret ≥32, только A–Z a–z 0–9. Адрес: хост или сеть с нулевыми host-битами (10.216.0.0/16), не 10.216.1.0/16.")}/>
    <Form layout="vertical" style={{marginTop:12}} onFinish={()=>void createNas()}>
     <Form.Item label={t("IP / CIDR NAS")} required extra={t("Хост или подсеть management, напр. 10.216.0.0/16")}><Input value={nasForm.address} onChange={e=>setNasForm(f=>({...f,address:e.target.value}))} placeholder="10.216.0.0/16"/></Form.Item>
-    <Form.Item label={t("Имя (shortname)")} required><Input value={nasForm.name} maxLength={64} onChange={e=>setNasForm(f=>({...f,name:e.target.value}))} placeholder={t("edge-1")}/></Form.Item>
+    <Form.Item label={t("Имя (shortname)")} required><Input value={nasForm.name} maxLength={64} onChange={e=>setNasForm(f=>({...f,name:e.target.value}))} placeholder={t("mgmt-equipment")}/></Form.Item>
     <Form.Item label={t("Производитель")}><Select value={nasForm.vendor} options={[{value:'mikrotik',label:t("MikroTik")},{value:'cisco',label:t("Cisco")},{value:'other',label:t("Other")}]} onChange={v=>setNasForm(f=>({...f,vendor:v}))}/></Form.Item>
-    <Form.Item label={t("Shared Secret")} required><Input.Password value={nasForm.secret} maxLength={128} onChange={e=>setNasForm(f=>({...f,secret:e.target.value}))}/></Form.Item>
+    <Form.Item label={t("Shared Secret")} required extra={nasForm.secret&&!SECRET_RE.test(nasForm.secret)?<span className="dk-text-danger">{t("≥32 символа, только A–Z a–z 0–9")}</span>:t("≥32, только латиница и цифры")}><Input.Password value={nasForm.secret} maxLength={128} onChange={e=>setNasForm(f=>({...f,secret:e.target.value}))}/></Form.Item>
     <Form.Item label={t("Описание")}><Input value={nasForm.description} maxLength={200} onChange={e=>setNasForm(f=>({...f,description:e.target.value}))}/></Form.Item>
     <Space>
-     <Button type="primary" htmlType="submit" loading={busy} disabled={!nasForm.address||!nasForm.name||nasForm.secret.length<32}>{t("Создать NAS")}</Button>
+     <Button type="primary" htmlType="submit" loading={busy} disabled={!nasForm.address.trim()||!nasForm.name.trim()||!SECRET_RE.test(nasForm.secret)}>{t("Создать NAS")}</Button>
      {(status?.nas_count??0)>0&&<Button onClick={()=>setStep('services')}>{t("Уже есть NAS — далее")}</Button>}
     </Space>
    </Form>
