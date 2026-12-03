@@ -6,15 +6,17 @@ from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError, InvalidHashError
 
 hasher=PasswordHasher(time_cost=3,memory_cost=65536,parallelism=2)
-MANAGEMENT_PASSWORD_RE=re.compile(r"[A-Za-z0-9]{8,128}")
+# fullmatch anchors the whole string; Latin letters and digits only, 8–128 chars.
+MANAGEMENT_PASSWORD_RE=re.compile(r"^[A-Za-z0-9]{8,128}$")
 def validate_management_password(password):
     """Console password policy: 8-128 characters, Latin letters and digits only."""
     if not MANAGEMENT_PASSWORD_RE.fullmatch(password or ""):
-        raise ValueError("Password must contain 8-128 characters: Latin letters A-Z, a-z and digits 0-9 only")
+        raise ValueError(
+            "Password must contain 8–128 characters: Latin letters A–Z, a–z and digits 0–9 only (no spaces or special characters)"
+        )
     return password
 def hash_password(password):
-    if not 8<=len(password)<=128:
-        raise ValueError("Password must contain 8-128 characters")
+    validate_management_password(password)
     return hasher.hash(password)
 def verify_password(encoded,password):
     try:
