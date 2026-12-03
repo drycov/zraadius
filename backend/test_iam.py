@@ -2,7 +2,7 @@ import unittest
 from iam import hash_password,verify_password,new_token,token_digest,permitted,validate_management_password
 class IamTests(unittest.TestCase):
     def test_password(self):
-        password="test-password-long-enough"
+        password="TestPasswordLongEnough1"
         digest=hash_password(password)
         self.assertTrue(digest.startswith("$argon2id$"))
         self.assertTrue(verify_password(digest,password))

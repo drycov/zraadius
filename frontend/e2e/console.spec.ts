@@ -94,3 +94,16 @@ test('command palette jumps to a section',async({page})=>{
  await page.keyboard.press('Enter');
  await expect(page).toHaveURL(/#\/proxy$/);
 });
+
+test('a section that fails to load does not blank the console',async({page})=>{
+ await mockApi(page);
+ // Simulates a stale chunk after a redeploy: the lazy page module cannot be fetched.
+ await page.route(/\/src\/pages\/Accounting\.tsx/,route=>route.abort());
+ await signIn(page);
+ await expect(page.getByRole('heading',{name:'Обзор'})).toBeVisible();
+ await page.getByRole('button',{name:'Accounting',exact:true}).click();
+ await expect(page.getByText('Не удалось загрузить раздел. Возможно, консоль обновилась.')).toBeVisible();
+ await expect(page.getByRole('button',{name:'Перезагрузить страницу'})).toBeVisible();
+ await page.getByRole('button',{name:'NAS',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'NAS'})).toBeVisible();
+});

@@ -2,7 +2,7 @@ import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {LANGS,setLang,t,useLang} from './i18n';
 import {setTheme,useTheme,type ThemeChoice} from './theme';
 import {routes,sections,routeByKey,sectionTitle,type RouteMeta} from './nav';
-import {Button,Modal,Tag} from './ui';
+import {Alert,Button,Modal,Space,Tag} from './ui';
 import {ChevronRight,ChevronsLeft,ChevronsRight,LogoutOutlined,MenuOutlined,MonitorOutlined,MoonOutlined,SearchOutlined,SunOutlined} from './ui/icons';
 
 const isMac=typeof navigator!=='undefined'&&/Mac|iPhone|iPad/.test(navigator.platform);
@@ -63,6 +63,19 @@ export function PageHeader({route,actions}:{route:RouteMeta;actions?:React.React
  return <header className="zr-page-head"><div className="zr-page-head__text"><h1>{route.icon}{t(route.title)}</h1><p>{t(route.description)}</p></div>{actions&&<div className="zr-page-head__actions">{actions}</div>}</header>
 }
 
+
+/** Keeps a failing page from blanking the whole console; also covers a stale chunk after a redeploy. */
+class PageBoundary extends React.Component<{children:React.ReactNode},{error?:Error}>{
+ state:{error?:Error}={};
+ static getDerivedStateFromError(error:Error){return {error}}
+ componentDidCatch(error:Error){console.error(error)}
+ render(){
+  const {error}=this.state;if(!error)return this.props.children;
+  const chunk=/dynamically imported module|Loading chunk|Importing a module script failed/i.test(error.message);
+  return <Alert type="error" message={chunk?t('Не удалось загрузить раздел. Возможно, консоль обновилась.'):t('Раздел не удалось отобразить')} description={chunk?undefined:<code>{error.message}</code>} action={<Space>{!chunk&&<Button size="small" onClick={()=>this.setState({error:undefined})}>{t('Повторить')}</Button>}<Button size="small" onClick={()=>location.reload()}>{t('Перезагрузить страницу')}</Button></Space>}/>;
+ }
+}
+
 export function Shell({page,onNavigate,identity,onLogout,children}:{page:string;onNavigate:(key:string)=>void;identity?:{username:string;role:string};onLogout:()=>void;children:React.ReactNode}){
  useLang();
  const [rail,setRail]=useState(readRail);const [navOpen,setNavOpen]=useState(false);const [palette,setPalette]=useState(false);
@@ -93,7 +106,7 @@ export function Shell({page,onNavigate,identity,onLogout,children}:{page:string;
    </div>
    <main className="zr-content" id="main">
     <PageHeader route={route}/>
-    {children}
+    <PageBoundary key={page}>{children}</PageBoundary>
    </main>
   </div>
   <CommandPalette open={palette} items={items} onClose={()=>setPalette(false)} onNavigate={navigate}/>

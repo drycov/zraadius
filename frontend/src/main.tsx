@@ -6,7 +6,7 @@ import './styles/tokens.css';
 import './styles/base.css';
 import './styles/components.css';
 import './styles/shell.css';
-import {t,useLang} from './i18n';
+import {loadLang,t,useLang} from './i18n';
 import './theme';
 import {useRoute} from './routing';
 import {AuthLayout,Shell} from './shell';
@@ -76,4 +76,6 @@ function Console(){
  </Shell>
 }
 function Root(){useLang();return <App><Console/></App>}
-createRoot(document.getElementById('root')!).render(<React.StrictMode><Root/></React.StrictMode>);
+// English is a lazy chunk: wait for it so an EN user never sees a flash of Russian.
+const mount=()=>createRoot(document.getElementById('root')!).render(<React.StrictMode><Root/></React.StrictMode>);
+loadLang().then(mount,mount);

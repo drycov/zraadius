@@ -225,7 +225,7 @@ export default function SetupWizard({request}:{request:Request}){
     <Tag>{t("С сервисами:")} {status?.nas_with_services??'—'}</Tag>
     <Tag>{t("Identities:")} {status?.identity_count??'—'}</Tag>
    </Space>
-   {checklist.data&&<ul className="zr-setup-checklist">{checklist.data.steps.map(s=>
+   {!!checklist.data?.steps?.length&&<ul className="zr-setup-checklist">{checklist.data.steps.map(s=>
     <li key={s.id} className={s.done?'is-done':''}><strong>{s.done?'✓':'○'} {s.title}</strong>{s.required?t(" (обязательно)"):''}<div className="zr-muted">{s.hint}</div></li>
    )}</ul>}
    <Button type="primary" style={{marginTop:16}} onClick={()=>setStep(status?.nas_count? (status.nas_with_services?'runtime':'services'):'nas')}>{t("Продолжить")}</Button>

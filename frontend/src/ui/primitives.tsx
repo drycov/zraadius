@@ -1,5 +1,4 @@
 import React,{createContext,useCallback,useContext,useEffect,useMemo,useRef,useState} from 'react';
-import QR from 'qrcode';
 import {t} from '../i18n';
 import {CheckCircleOutlined,CheckOutlined,CloseOutlined,CopyOutlined,ErrorOutlined,InfoOutlined,WarningOutlined} from './icons';
 type Node=React.ReactNode;
@@ -62,7 +61,7 @@ export const Typography={Text,Paragraph:Text};
 
 export function QRCode({value,size=220}:{value:string;size?:number;color?:string;bgColor?:string;bordered?:boolean}){
  const ref=useRef<HTMLCanvasElement>(null);const [error,setError]=useState(false);
- useEffect(()=>{if(ref.current)void QR.toCanvas(ref.current,value,{width:size,margin:2,errorCorrectionLevel:'M'}).catch(()=>setError(true))},[value,size]);
+ useEffect(()=>{const canvas=ref.current;if(!canvas)return;void import('qrcode').then(QR=>QR.toCanvas(canvas,value,{width:size,margin:2,errorCorrectionLevel:'M'})).catch(()=>setError(true))},[value,size]);
  return error?<Alert type="error" message={t('QR недоступен — используйте ручной ключ')}/>:<canvas ref={ref} style={{borderRadius:6,background:'#fff',padding:6,alignSelf:'flex-start'}} aria-label={t('QR-код настройки MFA')}/>
 }
 

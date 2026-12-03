@@ -1050,5 +1050,13 @@ const en:Record<string,string>={
  "Последняя страница":"Last page",
  "Хост или подсеть, напр. 10.216.0.0/16":"Host or subnet, e.g. 10.216.0.0/16",
  "Адрес":"Address",
+ "Не удалось загрузить раздел. Возможно, консоль обновилась.":"Could not load this section. The console may have been updated.",
+ "Раздел не удалось отобразить":"This section failed to render",
+ "Перезагрузить страницу":"Reload page",
+ "Тип объекта":"Object type",
+ "IP роутера (src-address)":"Router IP (src-address)",
+ "Обязательно, если NAS задан подсетью: адрес этого роутера внутри неё":"Required when the NAS is a subnet: this router's address inside it",
+ "Shared secret: ≥32 символа, только A–Z a–z 0–9. Адрес: хост или CIDR (напр. 10.216.0.0/16), не loopback/unspecified.":"Shared secret: ≥32 characters, A–Z a–z 0–9 only. Address: host or CIDR (e.g. 10.216.0.0/16), not loopback/unspecified.",
+ "Хост или подсеть management, напр. 10.216.0.0/16":"Management host or subnet, e.g. 10.216.0.0/16",
 };
 export default en;

@@ -3979,7 +3979,7 @@ def migrate_legacy_identity(body:LegacyIdentityMigration,principal=Depends(auth)
             identity=conn.execute("INSERT INTO zradius_identities(username,enabled) VALUES (%s,false) RETURNING id",(username,)).fetchone()
             conn.execute("INSERT INTO zradius_identity_credentials(identity_id,password_hash,nt_password,web_password_hash) VALUES (%s,%s,%s,%s)",(identity["id"],digest,nt,web))
             if body.service=="console":
-                conn.execute("UPDATE zradius_admin_users SET username=%s,identity_id=%s,password_hash=%s,mfa_pending=NULL,mfa_pending_until=NULL WHERE id=%s",(username,identity["id"],hash_password(secrets.token_urlsafe(48)),row["id"]))
+                conn.execute("UPDATE zradius_admin_users SET username=%s,identity_id=%s,password_hash=%s,mfa_pending=NULL,mfa_pending_until=NULL WHERE id=%s",(username,identity["id"],hash_password(secrets.token_hex(32)),row["id"]))
                 conn.execute("DELETE FROM zradius_admin_sessions WHERE user_id=%s",(row["id"],))
             else:
                 extra=",nt_password=NULL" if body.service=="l2tp" else ""
@@ -4142,7 +4142,7 @@ def create_identity(body:IdentityCreate,principal=Depends(auth)):
                 if assignment:
                     set_identity_eap(conn,row["id"],service,assignment)
             if body.console_role:
-                conn.execute("INSERT INTO zradius_admin_users(username,password_hash,role,identity_id) VALUES (%s,%s,%s,%s)",(body.username,hash_password(secrets.token_urlsafe(48)),body.console_role,row["id"]))
+                conn.execute("INSERT INTO zradius_admin_users(username,password_hash,role,identity_id) VALUES (%s,%s,%s,%s)",(body.username,hash_password(secrets.token_hex(32)),body.console_role,row["id"]))
             audit(conn,"identity.create",body.username)
             return row
     except UniqueViolation:
@@ -4926,7 +4926,7 @@ def _update_identity_console(conn,identity_id,body,principal):
     elif body.enabled:
         if conn.execute("SELECT 1 FROM zradius_admin_users WHERE username=%s",(row["username"],)).fetchone():
             raise HTTPException(409,"Existing legacy console account requires migration")
-        conn.execute("INSERT INTO zradius_admin_users(username,password_hash,role,identity_id) VALUES (%s,%s,%s,%s)",(row["username"],hash_password(secrets.token_urlsafe(48)),body.role,identity_id))
+        conn.execute("INSERT INTO zradius_admin_users(username,password_hash,role,identity_id) VALUES (%s,%s,%s,%s)",(row["username"],hash_password(secrets.token_hex(32)),body.role,identity_id))
     audit(conn,"identity.console",row["username"])
 
 @app.put("/api/v1/identities/{identity_id}/console")

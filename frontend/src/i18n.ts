@@ -1,5 +1,4 @@
 import {useSyncExternalStore} from 'react';
-import en from './locales/en';
 import ru from './locales/ru';
 
 /*
@@ -20,8 +19,13 @@ let current:Lang=initial();
 if(typeof document!=='undefined')document.documentElement.lang=current;
 
 export function getLang():Lang{return current}
-export function setLang(next:Lang){
+/** Loads the dictionary for `lang` (English is a separate chunk, fetched on first use). */
+export async function loadLang(lang:Lang=current):Promise<void>{
+ if(lang==='en'&&!dictionaries.en)dictionaries.en=(await import('./locales/en')).default;
+}
+export async function setLang(next:Lang){
  if(next===current)return;
+ try{await loadLang(next)}catch{/* chunk failed: keep the current language */return}
  current=next;
  try{localStorage.setItem(KEY,next)}catch{/* storage unavailable */}
  document.documentElement.lang=next;
@@ -31,10 +35,10 @@ function subscribe(fn:()=>void){listeners.add(fn);return()=>{listeners.delete(fn
 /** Re-renders the caller when the language changes. Use once near the root. */
 export function useLang():Lang{return useSyncExternalStore(subscribe,getLang,getLang)}
 
-const dictionaries:Record<Lang,Record<string,string>>={en,ru};
+const dictionaries:Partial<Record<Lang,Record<string,string>>>={ru};
 /** Translate a source string. `{0}`, `{1}`… are replaced with the extra arguments. */
 export function t(source:string,...args:unknown[]):string{
- const text=dictionaries[current][source]??source;
+ const text=dictionaries[current]?.[source]??source;
  return args.length?text.replace(/\{(\d+)\}/g,(m,i)=>{const v=args[Number(i)];return v===undefined?m:String(v)}):text;
 }
 /** A map of labels that is translated on every read, for module-level constants. */
