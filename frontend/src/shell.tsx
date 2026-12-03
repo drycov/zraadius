@@ -77,12 +77,13 @@ class PageBoundary extends React.Component<{children:React.ReactNode},{error?:Er
 }
 
 export function Shell({page,onNavigate,identity,onLogout,children}:{page:string;onNavigate:(key:string)=>void;identity?:{username:string;role:string};onLogout:()=>void;children:React.ReactNode}){
- useLang();
+ const lang=useLang();
  const [rail,setRail]=useState(readRail);const [navOpen,setNavOpen]=useState(false);const [palette,setPalette]=useState(false);
  const items=useMemo(()=>routes.filter(r=>!r.adminOnly||identity?.role==='admin'),[identity?.role]);
  const route=routeByKey.get(page)??routes[0];
  useEffect(()=>{try{localStorage.setItem(RAIL_KEY,rail?'1':'0')}catch{/* storage unavailable */}},[rail]);
- useEffect(()=>{setNavOpen(false);document.title=t(route.title)+' · ZRADIUS'},[page,route.title]);
+ useEffect(()=>{setNavOpen(false)},[page]);
+ useEffect(()=>{document.title=t(route.title)+' · ZRADIUS'},[route.title,lang]);
  useEffect(()=>{const onKey=(e:KeyboardEvent)=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();setPalette(v=>!v)}};window.addEventListener('keydown',onKey);return()=>window.removeEventListener('keydown',onKey)},[]);
  const navigate=(key:string)=>{setNavOpen(false);onNavigate(key)};
  const roleLabel=identity?.role==='admin'?t('Administrator'):identity?.role==='operator'?t('Operator'):identity?.role==='auditor'?t('Auditor'):identity?.role;

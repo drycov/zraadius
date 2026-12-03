@@ -67,7 +67,7 @@ async function publicBootstrap(username:string,password:string){
     else if(Array.isArray(d)){
      detail=d.map((item:unknown)=>{
       if(item&&typeof item==='object'&&'msg' in item&&typeof (item as {msg:unknown}).msg==='string'){
-       const loc=Array.isArray((item as {loc?:unknown}).loc)?(item as {loc:unknown[]}).loc.filter(x=>x!=='body').join('.'):'';
+       const loc=Array.isArray((item as {loc?:unknown}).loc)?(item as unknown as {loc:unknown[]}).loc.filter(x=>x!=='body').join('.'):'';
        return (loc?loc+': ':'')+(item as {msg:string}).msg;
       }
       return '';

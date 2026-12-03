@@ -78,6 +78,7 @@ test('language switch translates the console and persists',async({page})=>{
  await page.getByRole('button',{name:'EN',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Overview'})).toBeVisible();
  await expect(page.getByRole('button',{name:'Users',exact:true})).toBeVisible();
+ await expect(page).toHaveTitle('Overview · ZRADIUS');
  await page.reload();
  await expect(page.getByRole('heading',{name:'Sign in to the console'})).toBeVisible();
  await expect(page.locator('html')).toHaveAttribute('lang','en');
