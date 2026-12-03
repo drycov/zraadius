@@ -1,7 +1,7 @@
 import {t,lazyT} from '../i18n';
 import {useCallback,useEffect,useMemo,useState} from 'react';
 import {Alert,Button,Card,Checkbox,Form,Input,Select,Space,Tag,Typography} from '../ui';
-import {ApiError,client,type Nas,type Request} from '../api';
+import {ApiError,client,errorDetail,type Nas,type Request} from '../api';
 import {Fault,useData} from '../hooks';
 
 const {Text,Paragraph}=Typography;
@@ -32,6 +32,7 @@ type ChecklistStep={id:string;title:string;done:boolean;required:boolean;hint:st
 type Checklist={status:SetupStatus;steps:ChecklistStep[];actor:string};
 
 const PASSWORD_RE=/^[A-Za-z0-9]{8,128}$/;
+const USERNAME_RE=/^[A-Za-z0-9_.-]{1,64}$/;
 
 const STEP_LABELS:Record<string,string>=lazyT({
  welcome:'Обзор',
@@ -57,7 +58,7 @@ async function publicBootstrap(username:string,password:string){
  });
  if(!response.ok){
   let detail:string|undefined;
-  try{const r:unknown=await response.json();if(r&&typeof r==='object'&&'detail' in r&&typeof (r as {detail:unknown}).detail==='string')detail=(r as {detail:string}).detail.slice(0,500)}catch{/* */}
+  try{detail=errorDetail(await response.json())}catch{/* */}
   throw new ApiError(response.status,detail);
  }
  return response.json() as Promise<{status:string;username:string}>;
@@ -91,6 +92,7 @@ export function BootstrapGate({onDone}:{onDone:()=>void}){
  if(!status.bootstrap_available)return null;
  const submit=async()=>{
   if(busy)return;
+  if(!USERNAME_RE.test(username.trim())){setError(t("Логин: латинские буквы, цифры и символы _ . -"));return}
   if(!PASSWORD_RE.test(password)){setError(t("Пароль: 8–128 символов, только латинские буквы и цифры"));return}
   if(password!==confirm){setError(t("Пароли не совпадают"));return}
   setBusy(true);setError('');
@@ -107,10 +109,10 @@ export function BootstrapGate({onDone}:{onDone:()=>void}){
   <Space direction="vertical" className="full" style={{marginTop:16}}>
    <Text type="secondary">{t("Схема БД:")} {status.schema_ready?t("готова"):t("не готова")}{t(". NAS:")} {status.nas_count}.</Text>
    <Form layout="vertical" onFinish={()=>void submit()}>
-    <Form.Item label={t("Логин администратора")} required><Input value={username} maxLength={64} autoComplete="username" onChange={e=>setUsername(e.target.value)} placeholder={t("admin")}/></Form.Item>
+    <Form.Item label={t("Логин администратора")} required extra={username.trim()&&!USERNAME_RE.test(username.trim())?<span className="dk-text-danger">{t("Только латинские буквы, цифры и символы _ . - (без пробелов и @)")}</span>:undefined}><Input value={username} maxLength={64} autoComplete="username" onChange={e=>setUsername(e.target.value)} placeholder={t("admin")}/></Form.Item>
     <Form.Item label={t("Пароль")} required extra={password&&!PASSWORD_RE.test(password)?<span className="dk-text-danger">{t("Минимум 8 символов, только латинские буквы и цифры, без спецсимволов")}</span>:t("8–128 символов: A–Z, a–z, 0–9")}><Input.Password value={password} maxLength={128} autoComplete="new-password" onChange={e=>setPassword(e.target.value)}/></Form.Item>
     <Form.Item label={t("Подтверждение пароля")} required extra={confirm&&confirm!==password?<span className="dk-text-danger">{t("Пароли не совпадают")}</span>:undefined}><Input.Password value={confirm} maxLength={128} autoComplete="new-password" onChange={e=>setConfirm(e.target.value)}/></Form.Item>
-    <Button block type="primary" htmlType="submit" loading={busy} disabled={!username.trim()||!PASSWORD_RE.test(password)||password!==confirm}>{t("Создать администратора")}</Button>
+    <Button block type="primary" htmlType="submit" loading={busy} disabled={!USERNAME_RE.test(username.trim())||!PASSWORD_RE.test(password)||password!==confirm}>{t("Создать администратора")}</Button>
    </Form>
    <Text type="secondary">{t("Эквивалент:")} <code>{t("docker compose exec api python bootstrap_admin.py")}</code></Text>
   </Space>

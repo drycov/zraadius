@@ -5,6 +5,7 @@ from pathlib import Path
 import psycopg
 from psycopg.rows import dict_row
 from fastapi import FastAPI, Depends, HTTPException, Request, Response
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from pydantic import BaseModel, Field, SecretStr, IPvAnyAddress, field_validator
@@ -40,6 +41,12 @@ async def lifespan(app):
     yield
 
 app = FastAPI(title="ZRADIUS", version="0.1.0-alpha", lifespan=lifespan)
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request:Request, exc:RequestValidationError):
+    # Default FastAPI 422 bodies echo `input` (passwords, secrets); return only type/loc/msg.
+    errors=[{"type":e.get("type"),"loc":list(e.get("loc",())),"msg":e.get("msg")} for e in exc.errors()]
+    return JSONResponse(status_code=422,content={"detail":errors})
 
 @app.exception_handler(UniqueViolation)
 async def unique_conflict(request:Request, exc:UniqueViolation):
