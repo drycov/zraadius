@@ -91,7 +91,7 @@ def checklist(conn, status: dict) -> list[dict]:
             "title": "Первый NAS в реестре",
             "done": status["nas_count"] > 0,
             "required": True,
-            "hint": "IP, shortname, shared secret ≥32 alphanumeric",
+            "hint": "IP или подсеть, shortname, shared secret ≥32 alphanumeric",
         },
         {
             "id": "nas_services",
