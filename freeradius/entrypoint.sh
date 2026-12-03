@@ -50,10 +50,7 @@ wait_schema() {
   done
 }
 wait_schema "SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='radacct' AND column_name='zradius_service')"
-wait_schema "SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='zradius_identities' AND column_name='account_expires_at')"
-wait_schema "SELECT CASE WHEN to_regclass('public.zradius_identity_credentials') IS NULL THEN false ELSE has_column_privilege(current_user,'public.zradius_identity_credentials','identity_id','SELECT') AND has_column_privilege(current_user,'public.zradius_identity_credentials','password_hash','SELECT') AND has_column_privilege(current_user,'public.zradius_identity_credentials','nt_password','SELECT') END"
-wait_schema "SELECT NOT EXISTS (SELECT 1 FROM unnest(ARRAY['radcheck','radreply','radgroupcheck','radgroupreply','radusergroup','radacct','radpostauth','nas','nasreload','zradius_device_auth_log','zradius_hotspot_vouchers','zradius_ipoe_bindings','zradius_nas_services','zradius_device_users','zradius_device_grants','zradius_device_user_members','zradius_device_group_grants','zradius_device_effective_grants','zradius_nas_group_members','zradius_nas_group_networks','zradius_device_nas_group_grants','zradius_nas_group_effective_members','zradius_ppp_profiles','zradius_l2tp_users','zradius_vpn_groups','zradius_l2tp_effective_profiles','zradius_identities','zradius_identity_groups','zradius_identity_group_members','zradius_identity_group_device_bindings','zradius_identity_pppoe','zradius_identity_hotspot','zradius_identity_eap']) AS t(name) WHERE to_regclass('public.'||name) IS NULL OR NOT COALESCE(has_table_privilege(current_user,to_regclass('public.'||name),'SELECT'),false))"
-
+wait_schema "SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='zradius_admin_users' AND column_name='password_hash')"
 if [ "${RADIUS_ENABLE_NAS:-false}" = true ]; then
   umask 027
   python3 /opt/zradius/render_secrets.py nas > /etc/freeradius/3.0/zradius-clients.conf
@@ -61,6 +58,12 @@ if [ "${RADIUS_ENABLE_NAS:-false}" = true ]; then
   chgrp freerad /etc/freeradius/3.0/zradius-clients.conf
   printf '\n$INCLUDE /etc/freeradius/3.0/zradius-clients.conf\n' >> /etc/freeradius/3.0/clients.conf
 fi
+# Allow CIDR NAS endpoints: match packet source against nas.nasname host or network.
+for site in zradius zradius-device-aaa zradius-hotspot zradius-ipoe; do
+  f="$conf/sites-available/$site"
+  [ -f "$f" ] || continue
+  sed -i "s/n\\.nasname='%{Packet-Src-IP-Address}'/('%{Packet-Src-IP-Address}'::inet <<= n.nasname::inet)/g" "$f"
+done
 if [ "${RADIUS_ENABLE_SQLIPPOOL:-false}" = true ]; then
   /usr/local/bin/zradius-prepare-sqlippool
   wait_schema "SELECT to_regclass('public.radippool') IS NOT NULL AND to_regclass('public.zradius_radius_pool_active') IS NOT NULL"
@@ -88,13 +91,11 @@ if [ "${RADIUS_ENABLE_EAP:-false}" = true ]; then
     ln -sf ../mods-available/zradius-eap /etc/freeradius/3.0/mods-enabled/eap
   fi
   ln -sf ../sites-available/zradius-inner-tunnel /etc/freeradius/3.0/sites-enabled/zradius-inner-tunnel
-  cp -L /etc/freeradius/3.0/sites-enabled/zradius /tmp/zradius-eap-site
-  sed '/# ZRADIUS_EAP_AUTHORIZE/r /etc/freeradius/3.0/zradius-eap-authorize' /tmp/zradius-eap-site | sed '/# ZRADIUS_EAP_AUTHENTICATE/a\  Auth-Type EAP {\n   eap\n  }' > /etc/freeradius/3.0/sites-available/zradius-eap-runtime
+  sed '/# ZRADIUS_EAP_AUTHORIZE/r /etc/freeradius/3.0/zradius-eap-authorize' /etc/freeradius/3.0/sites-enabled/zradius > /etc/freeradius/3.0/sites-available/zradius-eap-runtime
   ln -sf ../sites-available/zradius-eap-runtime /etc/freeradius/3.0/sites-enabled/zradius
 else
   rm -f /etc/freeradius/3.0/mods-enabled/eap /etc/freeradius/3.0/sites-enabled/zradius-inner-tunnel /etc/freeradius/3.0/sites-enabled/zradius-check-eap-tls
 fi
-# Replace packaged sample proxy realms even when disabled.
 printf 'proxy server {\n default_fallback = no\n}\n' > /etc/freeradius/3.0/proxy.conf
 if [ "${RADIUS_ENABLE_PROXY:-false}" = true ]; then
   wait_schema "SELECT to_regclass('public.zradius_proxy_realms') IS NOT NULL AND to_regclass('public.zradius_proxy_grants') IS NOT NULL"
@@ -106,7 +107,6 @@ if [ "${RADIUS_ENABLE_PROXY:-false}" = true ]; then
   sed '/# ZRADIUS_PROXY_AUTHORIZE/r /etc/freeradius/3.0/zradius-proxy-policy' /tmp/zradius-proxy-site | sed '/# ZRADIUS_PROXY_ACCOUNTING/r /etc/freeradius/3.0/zradius-proxy-accounting' > /etc/freeradius/3.0/sites-available/zradius-proxy-runtime
   ln -sf ../sites-available/zradius-proxy-runtime /etc/freeradius/3.0/sites-enabled/zradius
 fi
-# Verify the actual linked configuration before invoking FreeRADIUS.
 if [ "${RADIUS_ENABLE_EAP:-false}" = true ]; then
   test -L "$conf/mods-enabled/eap"
   grep -Eq '^[[:space:]]*Auth-Type EAP[[:space:]]*\{' "$conf/sites-enabled/zradius" || { echo 'ZRADIUS: missing outer Auth-Type EAP' >&2; exit 1; }
@@ -124,7 +124,6 @@ for f in "$conf/sites-available"/zradius-*-runtime "$conf/mods-available"/zradiu
 done
 unset PGPASSWORD ZRADIUS_SECRET_KEY
 echo 'ZRADIUS: validating configuration'
-# Explicit diagnostic mode only: verbose configuration output can contain secrets.
 if [ "${1:-}" = --check-debug ]; then exec freeradius -XC; fi
 if freeradius -C -l stdout; then
   echo 'ZRADIUS: configuration validation complete'

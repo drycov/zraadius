@@ -17,11 +17,15 @@ rows=json.loads(subprocess.check_output(["psql","-X","-h","postgres","-U","zradi
 for row in rows:
     i=int(row["id"])
     if mode=="nas":
-        ip=ipaddress.ip_address(row["nasname"])
-        if ip.is_loopback or ip.is_unspecified or ip.is_multicast or ip.is_link_local:
+        # Host or CIDR (e.g. 10.216.0.0/16 for management equipment).
+        try:
+            network=ipaddress.ip_network(row["nasname"],strict=False)
+        except ValueError as exc:
+            raise ValueError("Invalid NAS address") from exc
+        if network.prefixlen==0 or network.is_loopback or network.is_unspecified or network.is_multicast or network.is_link_local:
             raise ValueError("Invalid NAS address")
         secret=unseal(row["secret"],"nas:"+row["nasname"])
-        print(f'client managed_{i} {{\n ipaddr = {ip}\n secret = "{secret}"\n require_message_authenticator = yes\n}}')
+        print(f'client managed_{i} {{\n ipaddr = {network}\n secret = "{secret}"\n require_message_authenticator = yes\n}}')
     else:
         realm=row["realm"]
         if not re.fullmatch(r"[a-z0-9][a-z0-9.-]{1,126}[a-z0-9]",realm):
