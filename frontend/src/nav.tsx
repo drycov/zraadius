@@ -3,38 +3,41 @@ import {t} from './i18n';
 import {ActivityOutlined,AdminOutlined,AuditOutlined,CableOutlined,CertOutlined,DashboardOutlined,DictionaryOutlined,IdCardOutlined,LayersOutlined,NetworkOutlined,PolicyOutlined,ProxyOutlined,RouterOutlined,ServerOutlined,TeamOutlined,TunnelOutlined,UserOutlined,WandOutlined,WifiOutlined} from './ui/icons';
 
 /* Titles and descriptions are source strings; render them through t(). */
-export type RouteMeta={key:string;title:string;description:string;icon:ReactNode;section:string;adminOnly?:boolean;keywords?:string};
-export type Section={key:string;title:string};
+/* hidden: reachable from the home page, the profile menu and Ctrl+K, but not listed in the sidebar. */
+export type RouteMeta={key:string;title:string;description:string;icon:ReactNode;section:string;adminOnly?:boolean;hidden?:boolean;keywords?:string};
+/* collapsible: folded by default, unfolds itself while one of its pages is open. Empty title: no heading. */
+export type Section={key:string;title:string;collapsible?:boolean};
 
 export const sections:Section[]=[
- {key:'monitoring',title:'Мониторинг'},
- {key:'access',title:'Доступ'},
- {key:'services',title:'Услуги'},
- {key:'infra',title:'Инфраструктура'},
- {key:'admin',title:'Администрирование'},
+ {key:'start',title:''},
+ {key:'access',title:'Пользователи и доступ'},
+ {key:'network',title:'Сеть и оборудование'},
+ {key:'control',title:'Контроль'},
+ {key:'advanced',title:'Расширенные',collapsible:true},
+ {key:'settings',title:'Настройки'},
 ];
 
 export const routes:RouteMeta[]=[
- {key:'overview',section:'monitoring',icon:<DashboardOutlined/>,title:'Обзор',description:'Состояние реестра, сессий и аудита за последние сутки.',keywords:'dashboard'},
- {key:'accounting',section:'monitoring',icon:<ActivityOutlined/>,title:'Accounting',description:'Записи RADIUS Accounting, фильтры и принудительное завершение сессий.',keywords:'sessions disconnect'},
- {key:'audit',section:'monitoring',icon:<AuditOutlined/>,title:'Аудит',description:'Журнал операций администраторов консоли.',keywords:'log'},
- {key:'users',section:'access',icon:<UserOutlined/>,title:'Пользователи',description:'Единый каталог учётных записей, сервисы, профили и миграция Legacy.',keywords:'identity accounts'},
- {key:'groups',section:'access',icon:<TeamOutlined/>,title:'Группы и профили',description:'Глобальные группы, наследуемые права и группы Legacy RADIUS.',keywords:'groups'},
- {key:'policies',section:'access',icon:<PolicyOutlined/>,title:'Политики AAA',description:'Каталог политик ALLOW/DENY, профили доступа и соответствие.',keywords:'allow deny rules'},
- {key:'ppp',section:'services',icon:<TunnelOutlined/>,title:'L2TP / PPP',description:'VPN-пользователи, PPP-профили, пулы, сессии и мониторинг.',keywords:'vpn l2tp ppp'},
- {key:'hotspot',section:'services',icon:<WifiOutlined/>,title:'Hotspot и ваучеры',description:'Временные ваучеры Hotspot.',keywords:'voucher'},
- {key:'ipoe',section:'services',icon:<CableOutlined/>,title:'IPoE / MAC',description:'Привязки MAC/IP и Option 82.',keywords:'mac dhcp'},
- {key:'device',section:'services',icon:<RouterOutlined/>,title:'Device AAA',description:'Доступ администраторов к сетевому оборудованию.',keywords:'routeros mikrotik login'},
- {key:'nas',section:'infra',icon:<ServerOutlined/>,title:'NAS',description:'Реестр сетевых устройств доступа и группы NAS.',keywords:'clients bng'},
- {key:'services',section:'infra',icon:<LayersOutlined/>,title:'Сервисы AAA',description:'Привязка сервисов AAA к NAS и группам.',keywords:'binding'},
- {key:'ipam',section:'infra',icon:<NetworkOutlined/>,title:'IPAM / IP-пулы',description:'Реестр IP-пулов и выделенных адресов.',keywords:'pool address'},
- {key:'proxy',section:'infra',icon:<ProxyOutlined/>,title:'RADIUS Proxy',description:'Realm и upstream-серверы проксирования.',keywords:'realm home server'},
- {key:'pki',section:'infra',icon:<CertOutlined/>,title:'PKI / сертификаты',description:'Реестр публичных сертификатов для EAP-TLS.',keywords:'certificate eap tls'},
- {key:'dictionary',section:'infra',icon:<DictionaryOutlined/>,title:'Словари',description:'Атрибуты словарей FreeRADIUS.',keywords:'attributes vendor'},
- {key:'setup',section:'admin',icon:<WandOutlined/>,title:'Мастер настройки',description:'Пошаговая базовая настройка: NAS, сервисы и runtime-флаги.',keywords:'wizard'},
- {key:'iam',section:'admin',icon:<AdminOutlined/>,title:'Администраторы / IAM',description:'Учётные записи консоли, роли, сессии и сервисные токены.',adminOnly:true,keywords:'roles tokens'},
- {key:'account',section:'admin',icon:<IdCardOutlined/>,title:'Моя учётная запись',description:'Пароль, двухфакторная аутентификация и активные сессии.',keywords:'mfa password'},
+ {key:'overview',section:'start',icon:<DashboardOutlined/>,title:'Главная',description:'Состояние системы и следующие шаги настройки.',keywords:'dashboard overview обзор'},
+ {key:'users',section:'access',icon:<UserOutlined/>,title:'Пользователи',description:'Единый каталог учётных записей: создание, услуги, профили и блокировка.',keywords:'identity accounts'},
+ {key:'groups',section:'access',icon:<TeamOutlined/>,title:'Группы',description:'Группы пользователей и наследуемые права.',keywords:'groups profiles'},
+ {key:'policies',section:'access',icon:<PolicyOutlined/>,title:'Политики доступа',description:'Правила ALLOW/DENY, профили доступа и проверка соответствия.',keywords:'aaa allow deny rules'},
+ {key:'device',section:'access',icon:<RouterOutlined/>,title:'Доступ к оборудованию',description:'Вход администраторов на роутеры и коммутаторы: роли RouterOS и права на NAS.',keywords:'device aaa routeros mikrotik login'},
+ {key:'nas',section:'network',icon:<ServerOutlined/>,title:'NAS и подсети',description:'Роутеры и сети, которые обращаются к RADIUS: адрес или подсеть, shared secret, группы NAS.',keywords:'nas clients bng cidr'},
+ {key:'services',section:'network',icon:<LayersOutlined/>,title:'Сервисы на NAS',description:'Какие услуги RADIUS включены на каждом NAS и группе.',keywords:'services aaa binding'},
+ {key:'ppp',section:'network',icon:<TunnelOutlined/>,title:'VPN (L2TP)',description:'VPN-пользователи, PPP-профили, пулы, сессии и конфиг RouterOS.',keywords:'vpn l2tp ppp'},
+ {key:'accounting',section:'control',icon:<ActivityOutlined/>,title:'Сессии',description:'Активные и завершённые сессии RADIUS, принудительное отключение.',keywords:'accounting sessions disconnect'},
+ {key:'audit',section:'control',icon:<AuditOutlined/>,title:'Журнал действий',description:'Кто и что менял в консоли.',keywords:'audit log аудит'},
+ {key:'hotspot',section:'advanced',icon:<WifiOutlined/>,title:'Hotspot и ваучеры',description:'Временные ваучеры Hotspot.',keywords:'voucher'},
+ {key:'ipoe',section:'advanced',icon:<CableOutlined/>,title:'IPoE / MAC',description:'Привязки MAC/IP и Option 82.',keywords:'mac dhcp'},
+ {key:'ipam',section:'advanced',icon:<NetworkOutlined/>,title:'IP-пулы',description:'Реестр IP-пулов и выделенных адресов.',keywords:'ipam pool address'},
+ {key:'proxy',section:'advanced',icon:<ProxyOutlined/>,title:'RADIUS Proxy',description:'Realm и upstream-серверы проксирования.',keywords:'realm home server'},
+ {key:'pki',section:'advanced',icon:<CertOutlined/>,title:'Сертификаты (PKI)',description:'Реестр публичных сертификатов для EAP-TLS.',keywords:'pki certificate eap tls'},
+ {key:'dictionary',section:'advanced',icon:<DictionaryOutlined/>,title:'Словари RADIUS',description:'Атрибуты словарей FreeRADIUS.',keywords:'dictionary attributes vendor'},
+ {key:'setup',section:'settings',hidden:true,icon:<WandOutlined/>,title:'Мастер настройки',description:'Пошаговая базовая настройка: NAS, сервисы и runtime-флаги.',keywords:'wizard setup'},
+ {key:'iam',section:'settings',hidden:true,icon:<AdminOutlined/>,title:'Администраторы',description:'Учётные записи консоли, роли, сессии и сервисные токены.',adminOnly:true,keywords:'iam roles tokens'},
+ {key:'account',section:'settings',hidden:true,icon:<IdCardOutlined/>,title:'Моя учётная запись',description:'Пароль, двухфакторная аутентификация и активные сессии.',keywords:'mfa password profile'},
 ];
 export const routeKeys=routes.map(r=>r.key);
 export const routeByKey=new Map(routes.map(r=>[r.key,r]));
-export const sectionTitle=(key:string)=>t(sections.find(s=>s.key===key)?.title??'');
+export const sectionTitle=(key:string)=>{const title=sections.find(s=>s.key===key)?.title;return title?t(title):''};
