@@ -20,11 +20,13 @@ cp .env.example .env
 
 docker compose up --build -d
 docker compose exec api python bootstrap_admin.py
-# Open http://localhost:8080
+# Open http://localhost:8080 — or create admin via the setup wizard on the login screen
+# Guided setup: UI → Мастер настройки (#/setup)
 ```
 
 Day-2 procedures (migrate repair, flags, backup): [docs/operations.md](docs/operations.md).  
-Full index: [docs/README.md](docs/README.md).
+Full index: [docs/README.md](docs/README.md).  
+Setup wizard: [docs/setup-wizard.md](docs/setup-wizard.md).
 
 API OpenAPI: `/docs` on the API service (proxied through web depending on nginx config).
 
@@ -64,6 +66,7 @@ docker compose exec api python bootstrap_admin.py
 - Username: `[a-zA-Z0-9_.-]{1,64}`
 - Password: **16–128** characters (Argon2id)
 - Fails if an enabled `admin` already exists
+- Alternative: open the UI before any admin exists — the setup wizard creates the first admin
 
 Login: `POST /api/v1/iam/login` (password; OTP when MFA is enabled).
 
@@ -72,6 +75,7 @@ Login: `POST /api/v1/iam/login` (password; OTP when MFA is enabled).
 | Doc | Content |
 |------|---------|
 | [docs/README.md](docs/README.md) | Index |
+| [docs/setup-wizard.md](docs/setup-wizard.md) | First-boot wizard, bootstrap, checklist |
 | [docs/architecture.md](docs/architecture.md) | Components, data flow, boundaries |
 | [docs/iam.md](docs/iam.md) | Management users, roles, sessions |
 | [docs/mfa.md](docs/mfa.md) | TOTP / recovery codes |
