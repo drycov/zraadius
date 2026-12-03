@@ -9,7 +9,7 @@ server zradius-hotspot {
    reject
   }
   update control {
-   SSHA512-Password := "%{sql:SELECT v.password_hash FROM zradius_hotspot_vouchers v JOIN nas n ON n.id=v.nas_id JOIN zradius_nas_services s ON s.nas_id=n.id AND s.service_code='hotspot' WHERE n.nasname='%{Packet-Src-IP-Address}' AND n.type='mikrotik' AND v.username='%{User-Name}' AND v.enabled AND v.expires_at>now()}"
+   SSHA512-Password := "%{sql:SELECT v.password_hash FROM zradius_hotspot_vouchers v JOIN nas n ON n.id=v.nas_id JOIN zradius_nas_services s ON s.nas_id=n.id AND s.service_code='hotspot' WHERE ('%{Packet-Src-IP-Address}'::inet <<= n.nasname::inet) AND n.type='mikrotik' AND v.username='%{User-Name}' AND v.enabled AND v.expires_at>now()}"
   }
   if (!&control:SSHA512-Password || &control:SSHA512-Password == "") {
    reject
@@ -23,7 +23,7 @@ server zradius-hotspot {
  }
  post-auth {
   update control {
-   Tmp-String-0 := "%{sql:SELECT LEAST(v.session_seconds,FLOOR(EXTRACT(EPOCH FROM v.expires_at-now())))::integer FROM zradius_hotspot_vouchers v JOIN nas n ON n.id=v.nas_id JOIN zradius_nas_services s ON s.nas_id=n.id AND s.service_code='hotspot' WHERE n.nasname='%{Packet-Src-IP-Address}' AND n.type='mikrotik' AND v.username='%{User-Name}' AND v.enabled AND v.expires_at>now()}"
+   Tmp-String-0 := "%{sql:SELECT LEAST(v.session_seconds,FLOOR(EXTRACT(EPOCH FROM v.expires_at-now())))::integer FROM zradius_hotspot_vouchers v JOIN nas n ON n.id=v.nas_id JOIN zradius_nas_services s ON s.nas_id=n.id AND s.service_code='hotspot' WHERE ('%{Packet-Src-IP-Address}'::inet <<= n.nasname::inet) AND n.type='mikrotik' AND v.username='%{User-Name}' AND v.enabled AND v.expires_at>now()}"
   }
   if (&control:Tmp-String-0 !~ /^[1-9][0-9]*$/) {
    reject
